@@ -1,0 +1,16 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import 'package:[[ snake .Name ]]/features/health/data/health_repository.dart';
+import 'package:[[ snake .Name ]]/features/health/presentation/health_state.dart';
+
+class HealthCubit extends Cubit<HealthState> {
+  new(this._repository) : super(const HealthLoading());
+
+  final HealthRepository _repository;
+
+  Future<void> check() async {
+    emit(const HealthLoading());
+    final health = await _repository.check();
+    emit(health.isUp ? const HealthUp() : const HealthDown());
+  }
+}

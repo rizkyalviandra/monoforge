@@ -1,0 +1,35 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:[[ snake .Name ]]/features/health/data/health_repository.dart';
+import 'package:[[ snake .Name ]]/features/health/presentation/health_cubit.dart';
+import 'package:[[ snake .Name ]]/features/health/presentation/health_view.dart';
+import 'package:[[ snake .Name ]]/l10n/l10n.dart';
+import 'package:[[ snake .Name ]]/shared/theme/tokens.dart';
+
+class HealthPage extends StatelessWidget {
+  const new({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (context) {
+        final cubit = HealthCubit(context.read<HealthRepository>());
+        unawaited(cubit.check());
+        return cubit;
+      },
+      child: Scaffold(
+        appBar: AppBar(title: Text(context.l10n.appTitle)),
+        body: ListView(
+          padding: const EdgeInsets.all(Tokens.space4),
+          children: [
+            Text(context.l10n.appIntro),
+            const SizedBox(height: Tokens.space4),
+            const HealthView(),
+          ],
+        ),
+      ),
+    );
+  }
+}

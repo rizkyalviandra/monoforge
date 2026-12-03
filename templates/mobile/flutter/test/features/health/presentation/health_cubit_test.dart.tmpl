@@ -1,0 +1,39 @@
+import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:[[ snake .Name ]]/features/health/data/health_repository.dart';
+import 'package:[[ snake .Name ]]/features/health/domain/health.dart';
+import 'package:[[ snake .Name ]]/features/health/presentation/health_cubit.dart';
+import 'package:[[ snake .Name ]]/features/health/presentation/health_state.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockHealthRepository extends Mock implements HealthRepository;
+
+void main() {
+  late _MockHealthRepository repository;
+
+  setUp(() => repository = _MockHealthRepository());
+
+  test('starts loading', () {
+    expect(HealthCubit(repository).state, const HealthLoading());
+  });
+
+  blocTest<HealthCubit, HealthState>(
+    'emits up when the API is up',
+    setUp: () =>
+        when(repository.check)
+            .thenAnswer((_) async => const Health(isUp: true)),
+    build: () => HealthCubit(repository),
+    act: (cubit) => cubit.check(),
+    expect: () => const [HealthLoading(), HealthUp()],
+  );
+
+  blocTest<HealthCubit, HealthState>(
+    'emits down when the API is down',
+    setUp: () =>
+        when(repository.check)
+            .thenAnswer((_) async => const Health(isUp: false)),
+    build: () => HealthCubit(repository),
+    act: (cubit) => cubit.check(),
+    expect: () => const [HealthLoading(), HealthDown()],
+  );
+}

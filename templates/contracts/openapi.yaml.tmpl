@@ -24,10 +24,45 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./components/schemas/Health.yaml
+                $ref: "#/components/schemas/Health"
         default:
           description: Unexpected error.
           content:
             application/problem+json:
               schema:
-                $ref: ./components/schemas/Problem.yaml
+                $ref: "#/components/schemas/Problem"
+components:
+  # Named schemas; generated clients (TypeScript and Dart) use these names.
+  schemas:
+    Health:
+      type: object
+      description: Health status of the service.
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+          description: Always "ok" when the service responds.
+      additionalProperties: false
+    Problem:
+      type: object
+      description: RFC 9457 Problem Details.
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          description: Stable identifier of the problem type.
+        title:
+          type: string
+          description: Short, user-safe summary.
+        status:
+          type: integer
+          description: HTTP status code.
+        detail:
+          type: string
+          description: User-safe explanation of this occurrence.
+        instance:
+          type: string
+          format: uri-reference
+          description: Identifier of this occurrence.

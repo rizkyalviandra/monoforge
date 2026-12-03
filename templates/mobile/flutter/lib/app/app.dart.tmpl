@@ -1,0 +1,28 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import 'package:[[ snake .Name ]]/features/health/data/health_repository.dart';
+import 'package:[[ snake .Name ]]/features/health/presentation/health_page.dart';
+import 'package:[[ snake .Name ]]/l10n/gen/app_localizations.dart';
+import 'package:[[ snake .Name ]]/shared/theme/tokens.dart';
+
+class App extends StatelessWidget {
+  const new({required this.healthRepository, super.key});
+
+  final HealthRepository healthRepository;
+
+  @override
+  Widget build(BuildContext context) {
+    return RepositoryProvider.value(
+      value: healthRepository,
+      child: MaterialApp(
+        onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
+        theme: Tokens.theme(Brightness.light),
+        darkTheme: Tokens.theme(Brightness.dark),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const HealthPage(),
+      ),
+    );
+  }
+}

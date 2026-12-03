@@ -1,0 +1,12 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/widgets.dart';
+
+import 'package:[[ snake .Name ]]/app/app.dart';
+import 'package:[[ snake .Name ]]/app/config.dart';
+import 'package:[[ snake .Name ]]/features/health/data/health_repository.dart';
+import 'package:[[ snake .Name ]]/shared/api/generated/api.dart';
+
+void main() {
+  final api = Api(Dio(BaseOptions(baseUrl: Config.apiUrl)));
+  runApp(App(healthRepository: HealthRepository(api.health)));
+}

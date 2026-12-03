@@ -1,0 +1,19 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:[[ snake .Name ]]/app/app.dart';
+import 'package:[[ snake .Name ]]/features/health/data/health_repository.dart';
+import 'package:[[ snake .Name ]]/features/health/domain/health.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockHealthRepository extends Mock implements HealthRepository;
+
+void main() {
+  testWidgets('App shows the API status on start', (tester) async {
+    final repository = _MockHealthRepository();
+    when(repository.check).thenAnswer((_) async => const Health(isUp: true));
+
+    await tester.pumpWidget(App(healthRepository: repository));
+    await tester.pumpAndSettle();
+
+    expect(find.text('The API is up.'), findsOneWidget);
+  });
+}

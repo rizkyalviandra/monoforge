@@ -1,0 +1,46 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:[[ snake .Name ]]/features/health/presentation/health_cubit.dart';
+import 'package:[[ snake .Name ]]/features/health/presentation/health_state.dart';
+import 'package:[[ snake .Name ]]/l10n/l10n.dart';
+import 'package:[[ snake .Name ]]/shared/theme/tokens.dart';
+
+class HealthView extends StatelessWidget {
+  const new({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final state = context.watch<HealthCubit>().state;
+    final message = switch (state) {
+      HealthLoading() => l10n.healthStatusLoading,
+      HealthUp() => l10n.healthStatusOk,
+      HealthDown() => l10n.healthStatusError,
+    };
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(Tokens.space4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: Tokens.space2,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                l10n.healthTitle,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            Semantics(liveRegion: true, child: Text(message)),
+            if (state is HealthDown)
+              FilledButton(
+                onPressed: () => context.read<HealthCubit>().check(),
+                child: Text(l10n.healthRetry),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,33 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:[[ snake .Name ]]/features/health/data/health_repository.dart';
+import 'package:[[ snake .Name ]]/features/health/domain/health.dart';
+import 'package:[[ snake .Name ]]/shared/api/generated/api.dart' as api;
+import 'package:mocktail/mocktail.dart';
+
+class _MockHealthClient extends Mock implements api.HealthClient;
+
+void main() {
+  late _MockHealthClient client;
+  late HealthRepository repository;
+
+  setUp(() {
+    client = _MockHealthClient();
+    repository = HealthRepository(client);
+  });
+
+  test('is up when the API answers ok', () async {
+    when(client.getHealth)
+        .thenAnswer((_) async => const api.Health(status: api.HealthStatus.ok));
+
+    expect(await repository.check(), const Health(isUp: true));
+  });
+
+  test('is down when the request fails', () async {
+    when(
+      client.getHealth,
+    ).thenThrow(DioException(requestOptions: RequestOptions(path: '/healthz')));
+
+    expect(await repository.check(), const Health(isUp: false));
+  });
+}

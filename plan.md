@@ -49,7 +49,7 @@ Cara pakai: kerjakan milestone berurutan; tiap task punya pemilik agent sesuai `
 | Q2 | Orchestrator: **Taskfile** (root `Taskfile.yml` meng-include Taskfile tiap slot aktif; task wajib: `dev`, `test`, `lint`, `build`, + `setup` bila perlu) |
 | Q8 | JS package manager: **pnpm** workspace (`node-linker=hoisted` untuk RN) |
 | Q5 | `packages/contracts` **selalu** di-generate, juga saat `api=none` |
-| Q10 | Contracts = **OpenAPI 3.1** `openapi.yaml`; task gen hanya untuk konsumen aktif: `openapi-typescript` (web/RN/ts), `openapi-generator` dart-dio (Flutter) |
+| Q10 | Contracts = **OpenAPI 3.1** `openapi.yaml`; task gen hanya untuk konsumen aktif: `openapi-typescript` (web/RN/ts), ~~`openapi-generator` dart-dio~~ **`swagger_parser`** (Flutter; diubah 2026-12-03 atas keputusan user: Dart murni tanpa Java, `http_client: dio` + `serializer: plain` tanpa build_runner) |
 | Q18 | `infra/docker-compose.yml` = **Postgres + Redis** + `.env.example` di root; dimatikan via `--no-infra` |
 | Q19 | `git init` **opt-in** via `--git` (TUI menanyakan); git tidak ada → warning, bukan gagal |
 | Q27 | Tidak ada file CI di proyek hasil generate (backlog v2) |
@@ -102,6 +102,7 @@ Semua template wajib memakai lint ketat dan arsitektur sesuai praktik standar in
 | Q35 | State management Flutter: **bloc** (flutter_bloc + bloc_test) |
 | Q36 | Lint/format JS/TS: **ESLint (flat config) + Prettier** di semua template JS/TS |
 | Q38 | AI files (2026-12-03): hanya agent untuk slot aktif yang di-generate (`backend`⇐api, `frontend`⇐web, `mobile`⇐mobile, `ui-ux-designer`⇐web atau mobile; `pm`, `ux-writer`, `qa-tdd`, `devsecops` selalu). Daftar Claude skills/plugin difilter per stack aktif (mis. plugin Flutter hanya untuk flutter, `vercel:react-best-practices` hanya react/next, `supabase`/`vercel:auth` hanya kalau tanpa api). Rujukan antar-agent ikut slot aktif. Mekanisme engine: `.tmpl` yang render kosong tidak ditulis |
+| Q39 | Contract satu file (2026-12-03): schema ditulis inline di `components.schemas` (bukan file terpisah). `$ref` ke file eksternal membuat swagger_parser membungkus model (`Health(HealthValue)`); schema bernama juga memberi nama tipe yang rapi untuk openapi-typescript |
 | Q37 | Slot api `dotnet` (2026-12-03): **ASP.NET Core Minimal APIs di .NET 10 LTS**, Central Package Management (`Directory.Packages.props`) untuk pin exact |
 
 ### File AI agent di proyek hasil generate (tambahan 2026-12-02)
@@ -127,9 +128,9 @@ Semua template wajib memakai lint ketat dan arsitektur sesuai praktik standar in
 
 ### Milestone 2 — Baseline Templates (~2–4 hari)
 - [x] `templates/base`: root `Taskfile.yml`, `pnpm-workspace.yaml` (+ `allowBuilds` untuk pnpm 12), `package.json`, `.env.example`, `.gitignore`, README — **template-curator**
-- [x] `templates/contracts`: `openapi.yaml` + `components/schemas` (Health, Problem RFC 9457) + Taskfile gen kondisional per konsumen (openapi-typescript; dart-dio menyusul bersama `mobile/flutter`) — **template-curator**
+- [x] `templates/contracts`: `openapi.yaml` dengan `components.schemas` inline (Health, Problem RFC 9457; satu file karena `$ref` file eksternal membuat swagger_parser menghasilkan model pembungkus) + Taskfile gen kondisional per konsumen (openapi-typescript; dart-dio menyusul bersama `mobile/flutter`) — **template-curator**
 - [x] `templates/infra`: docker-compose `postgres:18.7-alpine3.24` + `redis:8.12.0-alpine3.23`, bind `127.0.0.1`, healthcheck — **template-curator**
-- [ ] Minimal satu per layer dulu: ~~`api/go`~~ ✅, ~~`web/react`~~ ✅, `mobile/flutter` — **template-curator**
+- [x] Minimal satu per layer dulu: ~~`api/go`~~ ✅, ~~`web/react`~~ ✅, ~~`mobile/flutter`~~ ✅ — **template-curator**
   > Fase 1 (2026-12-03): `api/go` lengkap (chi v5.5.0, golangci-lint v2 strict, hexagonal, contoh health, test). Penyesuaian nama: `internal/transport/httpapi` (bukan `transport/http`, agar tidak bentrok dengan `net/http`) dan `internal/platform/logging` (bukan `log`). Slot lain masih stub dengan `Taskfile.yml` no-op supaya `task` root valid untuk ke-125 kombinasi.
   > Fase 2 (2026-12-03): `web/react` lengkap (React 19.3, Vite 8, TS 6.0 strict, TanStack Query, openapi-fetch, ESLint 9 strictTypeChecked + react-hooks + jsx-a11y strict, Prettier, Vitest 5, Playwright). Versi dipilih demi kompatibilitas peer: TypeScript 6.0.x (typescript-eslint belum mendukung TS 7) dan ESLint 9.x (jsx-a11y belum mendukung ESLint 10). Dev server mem-proxy `/api` ke API.
 - [x] Batch web: `web/{next,vue,nuxt,svelte,sveltekit}` — **template-curator**
@@ -138,7 +139,9 @@ Semua template wajib memakai lint ketat dan arsitektur sesuai praktik standar in
   > Fase 4 (2026-12-03): kontrak sama dengan `api/go` (`/healthz`, 404 problem+json, `API_PORT`/`LOG_LEVEL`, log JSON, request id). **ts**: NestJS 12 (ESM-only; Jest dijalankan dengan `--experimental-vm-modules` seperti starter resmi), ESLint `strictTypeChecked` (bukan oxlint bawaan Nest 12, sesuai Q-lint), Nest CLI (`@parcel/watcher` diblokir di `allowBuilds`). **rust**: Axum 0.8, clippy pedantic `-D warnings`, rustfmt, `Cargo.lock` di-template (nama crate), MSRV 1.85, `cargo-deny` di task terpisah `api:deny` (tidak di `lint` karena butuh `cargo install`). **rails**: Rails 8.1 `--api` tanpa Active Record (gem `pg` butuh libpq native; cara menambah ada di README), RuboCop (+rails/rspec/rspec_rails/performance/factory_bot), Brakeman, bundler-audit (`api:audit`), RSpec, `Gemfile.lock` multi-platform, `api:build` = `zeitwerk:check` produksi. `master.key`/credentials tidak di-template.
 - [x] `mobile/react-native` — **template-curator**
   > Fase 5 (2026-12-03): Expo SDK 58 (RN 0.88, React 19.3.0 dipin sesuai `bundledNativeModules.json`), expo-router (`app/` tipis), `src/{features,shared}`, TanStack Query + openapi-fetch, i18n keys, token tema, Jest (jest-expo) + RN Testing Library 14, ESLint (`eslint-config-expo/flat` + `strictTypeChecked`). `task mobile:build` = `expo export` Android+iOS (bundle JS tanpa toolchain native). `src/types/expo.d.ts` me-referensikan `expo/types` karena `expo-env.d.ts` bawaan Expo di-gitignore. Test client memakai `gcTime: Infinity` (tanpa itu Jest tertahan 5 menit oleh timer GC). `@parcel/watcher` diblokir juga untuk RN.
-- [ ] Sisa slot: `api/dotnet`, `mobile/flutter` — **template-curator**
+- [x] `mobile/flutter` — **template-curator**
+  > Fase 6 (2026-12-03): Flutter 3.47 / Dart 3.13, feature-first `data/domain/presentation`, flutter_bloc (Cubit + sealed state), equatable, ARB l10n (`flutter gen-l10n`, output di-gitignore), token tema, very_good_analysis 11.0.0 (11.1 butuh Dart 3.14) dengan `--fatal-infos`, bloc_test + mocktail. Client Dart+Dio dari swagger_parser 2.4 (`task contracts:gen` → `task mobile:gen`). `task mobile:setup` menjalankan `flutter create .` hanya jika `android/`/`ios/` belum ada; template menyertakan README, `analysis_options.yaml`, `.gitignore` dan `test/widget_test.dart` sendiri karena `flutter create` hanya mengisi file yang belum ada. Konstruktor memakai sintaks `new(...)` Dart 3.13 (lint very_good_analysis 11). Urutan import `package:` bergantung pada nama paket project (`directives_ordering`), jadi inisialisasi pertama menjalankan `dart fix --apply --code=directives_ordering` (terbukti untuk nama `aaa-app` dan `zzz-app`). `pubspec.lock` ikut di-template.
+- [ ] Sisa slot: `api/dotnet` (butuh .NET SDK) — **template-curator**
 - [ ] Setiap template slot memenuhi tabel "Standar lint & arsitektur" (config lint, struktur feature-based, contoh fitur) — **template-curator**
 - [x] Root: `.editorconfig`, `lefthook.yml`, `.spectral.yaml` di contracts — **template-curator**
 - [x] Masukkan `.claude/agents/`, `CLAUDE.md`, `AGENTS.md` ke `templates/base/` sebagai `.tmpl`, kondisional per slot (Q38) — **template-curator**

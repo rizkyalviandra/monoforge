@@ -1,0 +1,47 @@
+import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:[[ snake .Name ]]/features/health/presentation/health_cubit.dart';
+import 'package:[[ snake .Name ]]/features/health/presentation/health_state.dart';
+import 'package:[[ snake .Name ]]/features/health/presentation/health_view.dart';
+import 'package:mocktail/mocktail.dart';
+
+import '../../../helpers/pump_app.dart';
+
+class _MockHealthCubit extends MockCubit<HealthState> implements HealthCubit;
+
+void main() {
+  late _MockHealthCubit cubit;
+
+  setUp(() => cubit = _MockHealthCubit());
+
+  Future<void> pump(WidgetTester tester, HealthState state) {
+    when(() => cubit.state).thenReturn(state);
+    return tester.pumpApp(
+      BlocProvider<HealthCubit>.value(value: cubit, child: const HealthView()),
+    );
+  }
+
+  testWidgets('shows loading', (tester) async {
+    await pump(tester, const HealthLoading());
+    expect(find.text('Checking the API…'), findsOneWidget);
+    expect(find.byType(FilledButton), findsNothing);
+  });
+
+  testWidgets('shows up', (tester) async {
+    await pump(tester, const HealthUp());
+    expect(find.text('The API is up.'), findsOneWidget);
+  });
+
+  testWidgets('shows down with a retry button that checks again', (
+    tester,
+  ) async {
+    when(() => cubit.check()).thenAnswer((_) async {});
+    await pump(tester, const HealthDown());
+
+    expect(find.text("We couldn't reach the API."), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Try again'));
+    verify(() => cubit.check()).called(1);
+  });
+}

@@ -1,0 +1,12 @@
+include: package:very_good_analysis/analysis_options.yaml
+
+analyzer:
+  exclude:
+    # Generated code: the API client (task contracts:gen) and l10n (flutter gen-l10n).
+    - lib/shared/api/generated/**
+    - lib/l10n/gen/**
+
+linter:
+  rules:
+    # This is an app, not a package: public API docs add noise.
+    public_member_api_docs: false

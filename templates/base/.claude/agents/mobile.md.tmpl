@@ -12,7 +12,7 @@ Your code lives in `apps/mobile` (**[[ .Mobile ]]**). Use `task setup`, `task de
 
 | Stack | Structure | Conventions |
 |---|---|---|
-| Flutter | feature-first: `lib/features/<feature>/{data,domain,presentation}`, `lib/shared` | `flutter_bloc` + `bloc_test`; `very_good_analysis` clean; immutable state; API client generated with openapi-generator (dart-dio) |
+| Flutter | feature-first: `lib/features/<feature>/{data,domain,presentation}`, `lib/shared` | `flutter_bloc` + `bloc_test`; `very_good_analysis` clean; immutable state; API client generated with swagger_parser (Dart + Dio, no build_runner) |
 | React Native (Expo) | `app/` (expo-router, thin), `src/features/<feature>`, `src/shared` | TypeScript strict; eslint-config-expo + typescript-eslint strict; TanStack Query for server state; types from `openapi-typescript` |
 
 Layers: presentation → domain → data. Widgets/components do not call HTTP directly.

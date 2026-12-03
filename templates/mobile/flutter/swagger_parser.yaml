@@ -1,0 +1,8 @@
+# Generates a Dart + Dio client from the contract. Run `task contracts:gen`.
+# http_client: dio and serializer: plain need no build_runner step.
+swagger_parser:
+  schema_path: ../../packages/contracts/openapi.yaml
+  output_directory: lib/shared/api/generated
+  generation:
+    http_client: dio
+    serializer: plain

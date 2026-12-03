@@ -20,7 +20,10 @@ tasks:
 [[- if eq .Mobile "react-native" ]]
       - pnpm exec openapi-typescript openapi.yaml -o ../../apps/mobile/src/shared/api/schema.d.ts
 [[- end ]]
-[[- if not (or .HasWeb (eq .Mobile "react-native")) ]]
+[[- if eq .Mobile "flutter" ]]
+      - task: :mobile:gen
+[[- end ]]
+[[- if not (or .HasWeb .HasMobile) ]]
       - cmd: echo "No generated clients for this project's apps yet."
         silent: true
 [[- end ]]

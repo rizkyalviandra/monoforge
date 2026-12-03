@@ -1,9 +1,0 @@
-type: object
-description: Health status of the service.
-required: [status]
-properties:
-  status:
-    type: string
-    enum: [ok]
-    description: Always "ok" when the service responds.
-additionalProperties: false

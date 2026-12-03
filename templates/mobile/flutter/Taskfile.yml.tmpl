@@ -1,0 +1,48 @@
+# https://taskfile.dev
+version: '3'
+
+tasks:
+  setup:
+    desc: Create android/ and ios/ (first run) and get packages
+    cmds:
+      - task: init
+      - flutter pub get
+
+  init:
+    internal: true
+    status:
+      - test -d android
+      - test -d ios
+    cmds:
+      - flutter create . --platforms=android,ios --org com.example --project-name [[ snake .Name ]] --no-pub
+      - flutter pub get
+      # Import order depends on this project's package name, so sort once here.
+      - dart fix --apply --code=directives_ordering
+
+  gen:
+    desc: Generate the Dart API client from packages/contracts (swagger_parser)
+    cmds:
+      - flutter pub get
+      - dart run swagger_parser
+      - dart format lib/shared/api/generated
+
+  dev:
+    desc: Run on a connected device or emulator (pass --dart-define=API_URL=...)
+    cmds:
+      - flutter run
+
+  test:
+    desc: Unit, bloc and widget tests
+    cmds:
+      - flutter test
+
+  lint:
+    desc: Format check and analyzer (very_good_analysis) with infos failing
+    cmds:
+      - dart format --output=none --set-exit-if-changed lib test
+      - flutter analyze --fatal-infos
+
+  build:
+    desc: Release APK into build/app/outputs/ (needs the Android SDK)
+    cmds:
+      - flutter build apk --release

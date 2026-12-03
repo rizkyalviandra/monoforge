@@ -1,0 +1,20 @@
+import 'package:dio/dio.dart';
+import 'package:[[ snake .Name ]]/features/health/domain/health.dart';
+import 'package:[[ snake .Name ]]/shared/api/generated/api.dart' as api;
+
+/// Maps the generated API client to domain types.
+class HealthRepository {
+  const new(this._client);
+
+  final api.HealthClient _client;
+
+  /// Returns the API health. Network and HTTP errors mean the API is down.
+  Future<Health> check() async {
+    try {
+      final health = await _client.getHealth();
+      return Health(isUp: health.status == api.HealthStatus.ok);
+    } on DioException {
+      return const Health(isUp: false);
+    }
+  }
+}
