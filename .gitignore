@@ -1,0 +1,25 @@
+# Binaries
+/monoforge
+/monoforge.exe
+/dist/
+/bin/
+*.exe
+*.test
+
+# Coverage
+*.out
+coverage.*
+
+# Staging/generated artifacts (should never exist in repo)
+/tmp/
+.monoforge-staging-*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Claude local
+.claude/settings.local.json
+CLAUDE.local.md

@@ -1,0 +1,152 @@
+# plan.md — monoforge v1
+
+Hasil grilling atas `docs/PRD.md` (2026-12-02). Keputusan di sini **mengikat** dan mengisi celah PRD.
+Cara pakai: kerjakan milestone berurutan; tiap task punya pemilik agent sesuai `AGENTS.md`. Centang `[x]` saat selesai.
+
+---
+
+## 📌 TODO user (jangan lupa)
+- [ ] **Taruh file AI agent untuk proyek hasil generate** ke `docs/ai-files/` dengan struktur ini:
+  ```
+  docs/ai-files/
+  ├── CLAUDE.md
+  ├── AGENTS.md
+  └── .claude/agents/*.md
+  ```
+  Setelah itu kabari Claude. Selama file ini belum ada, task "AI agent files" di Milestone 2 tetap **blocked**. Milestone 0–1 tidak terpengaruh dan bisa jalan duluan.
+
+---
+
+## A. Keputusan desain (Q1–Q36)
+
+### Identitas & CLI
+| # | Keputusan |
+|---|---|
+| Q1 | Nama binary: **`monoforge`** |
+| Q33 | Module Go: **`github.com/rizkyalviandra/monoforge`** |
+| Q30 | Bentuk command: **`monoforge new [name] [flags]`** |
+| Q32 | Library CLI: **cobra** |
+| Q3 | Library TUI: **charmbracelet/huh** |
+| Q31 | Flag parsial: TTY → prompt sisa field; non-TTY atau `--yes` → slot kosong = `none` |
+| Q34 | Error UX: error informatif + contoh command valid (mis. `monoforge new app --api go --web react`) |
+
+### Flags
+`--name`, `--dir`, `--mobile`, `--api`, `--web`, `--module`, `--git` (opt-in), `--no-infra`, `--force`, `--yes`
+
+### Slot (nilai flag flat, 1:1 ke `templates/<layer>/<nama>`)
+| Layer | Nilai | Catatan |
+|---|---|---|
+| mobile | `flutter` \| `react-native` \| `none` | RN = **Expo** (Q20). Flutter = hanya `lib/`, `test/`, `pubspec.yaml`, `analysis_options.yaml`; task `setup` menjalankan `flutter create . --platforms=android,ios` (Q21) |
+| api | `go` \| `rails` \| `rust` \| `ts` \| `none` | go = **chi** (Q14), rails = **`--api` only** (Q16), rust = **Axum** (Q15), ts = **NestJS** (Q12) |
+| web | `react` \| `next` \| `vue` \| `nuxt` \| `svelte` \| `sveltekit` \| `none` | SPA (Vite) + meta-framework, arsitektur & task seragam (Q11, Q13) |
+
+- **Q4**: semua slot `none` → **ditolak** (minimal 1 slot aktif).
+- Total kombinasi valid: 3 × 5 × 7 − 1 = **104**. Total template slot: **12**.
+
+### Komponen yang di-generate
+| # | Keputusan |
+|---|---|
+| Q2 | Orchestrator: **Taskfile** (root `Taskfile.yml` meng-include Taskfile tiap slot aktif; task wajib: `dev`, `test`, `lint`, `build`, + `setup` bila perlu) |
+| Q8 | JS package manager: **pnpm** workspace (`node-linker=hoisted` untuk RN) |
+| Q5 | `packages/contracts` **selalu** di-generate, juga saat `api=none` |
+| Q10 | Contracts = **OpenAPI 3.1** `openapi.yaml`; task gen hanya untuk konsumen aktif: `openapi-typescript` (web/RN/ts), `openapi-generator` dart-dio (Flutter) |
+| Q18 | `infra/docker-compose.yml` = **Postgres + Redis** + `.env.example` di root; dimatikan via `--no-infra` |
+| Q19 | `git init` **opt-in** via `--git` (TUI menanyakan); git tidak ada → warning, bukan gagal |
+| Q27 | Tidak ada file CI di proyek hasil generate (backlog v2) |
+
+### Engine & template
+| # | Keputusan |
+|---|---|
+| Q17 | Template **statis, di-embed** (`embed.FS`), tanpa memanggil scaffolder eksternal |
+| Q25 | Hanya file **`.tmpl`** yang di-render, dengan delimiter **`[[ ]]`**; suffix `.tmpl` dibuang. File lain di-copy apa adanya. Cek placeholder tersisa = cari `[[` pada hasil render `.tmpl` |
+| Q22 | `--name` wajib kebab-case `^[a-z][a-z0-9-]{0,63}$`; template funcs menurunkan `snake_case` (Dart/Rust/Ruby), `PascalCase` (modul Rails), dll |
+| Q23 | `--module` untuk go.mod `apps/api`, default `<name>/apps/api` |
+| Q24 | Versi dependency di template **pin exact** + **Renovate** di repo monoforge |
+
+### Keamanan file
+| # | Keputusan |
+|---|---|
+| Q6 | Dir tujuan tidak ada/kosong → lanjut; berisi → error, kecuali `--force` (hanya menimpa file yang bentrok, file lain dibiarkan) |
+| Q7 | Render ke **staging dir** di parent yang sama → `os.Rename` (atomik) ke tujuan |
+| Q9 | `--force` ke dir berisi: render ke staging dulu (error render = tujuan tak tersentuh), lalu pindah per file. Atomik per file, bukan per tree — dokumentasikan trade-off ini |
+
+### QA & rilis
+| # | Keputusan |
+|---|---|
+| Q26 | `go test`: generate **ke-104 kombinasi** ke `t.TempDir()`, cek struktur + tidak ada placeholder. CI matrix terpisah: build/test nyata **per template slot (12 job)** |
+| Q28/Q29 | goreleaser → **GitHub Releases** sebagai backend; distribusi via **Homebrew tap** (`rizkyalviandra/homebrew-tap`) + **Scoop bucket** (`rizkyalviandra/scoop-bucket`) |
+| Target | `darwin/amd64`, `darwin/arm64`, `linux/amd64`, `linux/arm64`, `windows/amd64` |
+
+### Standar lint & arsitektur per template (tambahan 2026-12-02)
+Semua template wajib memakai lint ketat dan arsitektur sesuai praktik standar industri (Google, Uber, Shopify, Vercel, Meta, Very Good Ventures). Aturannya:
+- `task lint` lulus dengan **nol warning** (warning diperlakukan sebagai error) tepat setelah generate.
+- Semua konfigurasi lint ada di dalam template (pin exact, mengikuti Q24), bukan bergantung ke config global milik user.
+- Struktur awal **feature-based**, dengan batas layer yang jelas, dan langsung berisi 1 contoh fitur (`health`/`example`) sebagai pola yang bisa ditiru.
+
+| Slot | Lint & format | Arsitektur | Test |
+|---|---|---|---|
+| api/go (chi) | golangci-lint v2 (staticcheck, revive, gosec, errcheck, gocritic, errorlint, ...), gofumpt + goimports | Hexagonal: `cmd/api`, `internal/{domain,service,transport/http,repository}`, `internal/platform/{config,log}`, mengikuti Uber Go Style Guide | `go test -race`, table-driven |
+| api/rails (`--api`) | RuboCop + rubocop-rails/-rspec/-performance, Brakeman | Controller tipis, `app/services` (service objects), serializers, mengikuti Shopify-style conventions | RSpec + FactoryBot |
+| api/rust (Axum) | `clippy -D warnings` (+pedantic), rustfmt, cargo-deny | `routes/handlers → services → domain → repository`, error dengan `thiserror` | `cargo test` + integration test di `tests/` |
+| api/ts (NestJS) | ESLint flat + typescript-eslint `strictTypeChecked`, Prettier, TS `strict` | Modul per fitur, DTO + class-validator, pemisahan domain/application/infrastructure | Jest + e2e supertest |
+| web/react, vue, svelte (Vite) | ESLint flat + typescript-eslint strict + plugin framework (react-hooks, jsx-a11y / eslint-plugin-vue / eslint-plugin-svelte), Prettier | `src/{app,features/<fitur>,shared}` (pola Bulletproof React, diterapkan setara di Vue/Svelte) | Vitest + Testing Library, Playwright |
+| web/next, nuxt, sveltekit | Sama seperti baris di atas + config resmi framework (`next/core-web-vitals`, `@nuxt/eslint`, svelte-check) | Routing tipis, logika di `features/` dan `shared/` | Vitest + Playwright |
+| mobile/react-native (Expo) | eslint-config-expo + typescript-eslint strict, Prettier | expo-router + `src/{features,shared}` | Jest + RN Testing Library |
+| mobile/flutter | very_good_analysis | Feature-first dengan layer `data/domain/presentation` | `flutter test` |
+| contracts | Spectral (OpenAPI lint) | `openapi.yaml` + `components/` yang dipecah | — |
+| root | EditorConfig, lefthook (pre-commit menjalankan lint slot yang file-nya berubah) | — | — |
+
+| # | Keputusan |
+|---|---|
+| Q35 | State management Flutter: **bloc** (flutter_bloc + bloc_test) |
+| Q36 | Lint/format JS/TS: **ESLint (flat config) + Prettier** di semua template JS/TS |
+
+### File AI agent di proyek hasil generate (tambahan 2026-12-02)
+- Proyek hasil generate **wajib** punya `.claude/agents/*.md`, `CLAUDE.md`, dan `AGENTS.md` di root.
+- **Isi file disediakan oleh user** (belum diterima). Status: **blocked**.
+- Lokasinya `templates/base/ai/` (atau dipecah per slot kalau isinya spesifik ke stack tertentu).
+- File yang perlu nama proyek atau daftar slot aktif dijadikan `.tmpl` (delimiter `[[ ]]`, Q25). Sisanya di-copy apa adanya.
+- Keputusan ditunda sampai file diterima: apakah agent untuk slot yang tidak aktif ikut di-copy, atau hanya agent yang slot-nya aktif?
+
+---
+
+## B. Rencana eksekusi
+
+### Milestone 0 — Bootstrap (~15 menit)
+- [x] `git init`, `go mod init github.com/rizkyalviandra/monoforge`, `.gitignore`, `.golangci.yml` — **orchestrator**
+- [x] Update `docs/PRD.md`: kunci nama `monoforge`, Taskfile, daftar slot web baru — **cli-architect**
+
+### Milestone 1 — Core Domain & Engine (~1–2 hari)
+- [x] `internal/domain`: `Config`, enum slot, validasi nama (Q22), aturan min 1 slot (Q4), validasi `--module` — **cli-architect**
+- [x] `internal/fsutil`: cek konflik dir (Q6), staging + rename (Q7), pindah per file untuk `--force` (Q9), validasi karakter ilegal lintas OS — **cli-core-dev**
+- [x] `internal/generator`: pemilihan template per slot, render `.tmpl` delimiter `[[ ]]`, copy file non-tmpl, template funcs (snake/pascal) — **cli-core-dev**
+- [x] Test table-driven, coverage ≥95% `internal/` — **cross-platform-qa** (TDD: test ditulis duluan bersama tiap task di atas)
+
+### Milestone 2 — Baseline Templates (~2–4 hari)
+- [ ] `templates/base`: root `Taskfile.yml`, `pnpm-workspace.yaml`, `.env.example`, README — **template-curator**
+- [ ] `templates/contracts`: `openapi.yaml` + Taskfile gen kondisional per konsumen — **template-curator**
+- [ ] `templates/infra`: docker-compose Postgres + Redis — **template-curator**
+- [ ] Minimal satu per layer dulu: `api/go`, `web/react`, `mobile/flutter` — **template-curator**
+- [ ] Sisa slot: `api/{rails,rust,ts}`, `web/{next,vue,nuxt,svelte,sveltekit}`, `mobile/react-native` — **template-curator**
+- [ ] Setiap template slot memenuhi tabel "Standar lint & arsitektur" (config lint, struktur feature-based, contoh fitur) — **template-curator**
+- [ ] Root: `.editorconfig`, `lefthook.yml`, `.spectral.yaml` di contracts — **template-curator**
+- [ ] *(blocked: tunggu file dari user)* Masukkan `.claude/agents/`, `CLAUDE.md`, `AGENTS.md` ke `templates/base/ai/`, tentukan mana yang `.tmpl` — **template-curator**
+- [ ] Test: tiap kombinasi menghasilkan `CLAUDE.md`, `AGENTS.md`, `.claude/agents/` dan config lint slot aktif — **cross-platform-qa**
+- [ ] Test 104 kombinasi (struktur + tanpa placeholder) — **cross-platform-qa**
+- [ ] Renovate config — **release-devops**
+
+### Milestone 3 — CLI & Interactive Prompt (~1–2 hari)
+> Catatan: `templates/` saat ini berisi **stub** (README per slot) agar binary bisa di-embed & diuji. Milestone 2 mengganti isinya; `templates/embed_test.go` menjaga tiap slot punya folder template.
+- [x] `cmd/monoforge` + cobra `new` subcommand + flags — **cli-core-dev**
+- [x] `internal/cli`: form huh, deteksi TTY, `--yes`, flag parsial (Q31), pesan error + contoh (Q34) — **cli-core-dev**
+- [x] Post-gen hook `--git` + ringkasan langkah lanjutan — **cli-core-dev**
+- [x] Test CLI (flag parsing, non-TTY, error path) — **cross-platform-qa**
+
+### Milestone 4 — Multi-OS Build & Release (~1 hari)
+- [ ] `.goreleaser.yml` 5 target + brew tap + scoop bucket — **release-devops**
+- [ ] CI: `go test`/`go vet`/`golangci-lint` di Linux/macOS/Windows — **release-devops**
+- [ ] CI matrix 12 job build nyata per template slot, masing-masing menjalankan `task lint test build` dengan nol warning — **release-devops**
+- [ ] Smoke test binary hasil rilis tiap OS — **release-devops** + **cross-platform-qa**
+
+### Definition of Done (tiap task)
+`go test ./...` · `go vet ./...` · `golangci-lint run` lulus, coverage `internal/` ≥95%, tanpa artefak di working dir repo.
