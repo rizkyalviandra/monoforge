@@ -1,0 +1,22 @@
+import { Stack } from 'expo-router';
+import { ScrollView, StyleSheet, Text } from 'react-native';
+
+import { HealthStatus } from '../src/features/health/components/HealthStatus';
+import { t } from '../src/shared/i18n/t';
+import { tokens } from '../src/shared/theme/tokens';
+
+// Routes stay thin: compose features, keep logic in src/features.
+export default function HomeScreen() {
+  return (
+    <ScrollView contentContainerStyle={styles.page}>
+      <Stack.Screen options={{ title: '[[ .Name ]]' }} />
+      <Text style={styles.intro}>{t('app.intro')}</Text>
+      <HealthStatus />
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { padding: tokens.space[4], gap: tokens.space[4] },
+  intro: { fontSize: tokens.font.body, color: tokens.color.textPrimary },
+});

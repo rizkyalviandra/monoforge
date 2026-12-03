@@ -1,3 +1,20 @@
-# [[ .Name ]] / mobile (react-native)
+# [[ .Name ]] mobile (React Native)
 
-> STUB (Milestone 3): real template lands in Milestone 2.
+Expo SDK 58 · React Native 0.88 · expo-router · TypeScript (strict) · TanStack Query · openapi-fetch · Jest + React Native Testing Library
+
+```
+app/            routes (expo-router), thin
+src/features/   one folder per feature: api hooks, components, tests
+src/shared/     generated API client, i18n messages, theme tokens
+```
+
+API types come from `packages/contracts` (`task contracts:gen` writes `src/shared/api/schema.d.ts`). A phone cannot reach your computer's `localhost`: set `EXPO_PUBLIC_API_URL` to your computer's LAN address, e.g. `http://192.168.1.10:8080` (Android emulator: `http://10.0.2.2:8080`).
+
+| Task (from the repo root) | Does                                                                |
+| ------------------------- | ------------------------------------------------------------------- |
+| `task mobile:dev`         | Expo dev server (Expo Go or a dev build)                            |
+| `task mobile:test`        | Jest + React Native Testing Library                                 |
+| `task mobile:lint`        | `tsc`, ESLint (`eslint-config-expo`, `strictTypeChecked`), Prettier |
+| `task mobile:build`       | `expo export` for Android and iOS into `dist/`                      |
+
+Native builds: `npx expo prebuild` generates `ios/` and `android/`, or use EAS Build.

@@ -1,12 +1,31 @@
-# STUB (monoforge M2): the real mobile/react-native template has not landed yet.
+# https://taskfile.dev
 version: '3'
 
 tasks:
-  setup: &stub
+  setup:
+    desc: Dependencies are installed by the root `pnpm install`
     cmds:
-      - cmd: echo "mobile/react-native is a stub template; nothing to do yet."
+      - cmd: echo "mobile dependencies come from the root pnpm workspace."
         silent: true
-  dev: *stub
-  test: *stub
-  lint: *stub
-  build: *stub
+
+  dev:
+    desc: Start the Expo dev server (scan the QR code with Expo Go)
+    cmds:
+      - pnpm run dev
+
+  test:
+    desc: Run component tests (Jest + React Native Testing Library)
+    cmds:
+      - pnpm run test
+
+  lint:
+    desc: Typecheck, ESLint and Prettier with zero warnings
+    cmds:
+      - pnpm run typecheck
+      - pnpm run lint
+      - pnpm run format:check
+
+  build:
+    desc: Bundle JavaScript for Android and iOS into dist/ (no native toolchain needed)
+    cmds:
+      - pnpm run export
