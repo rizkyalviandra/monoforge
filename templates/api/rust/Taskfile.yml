@@ -1,12 +1,34 @@
-# STUB (monoforge M2): the real api/rust template has not landed yet.
+# https://taskfile.dev
 version: '3'
 
 tasks:
-  setup: &stub
+  setup:
+    desc: Download crates
     cmds:
-      - cmd: echo "api/rust is a stub template; nothing to do yet."
-        silent: true
-  dev: *stub
-  test: *stub
-  lint: *stub
-  build: *stub
+      - cargo fetch --locked
+
+  dev:
+    desc: Run the API (restart after changes)
+    cmds:
+      - cargo run --locked
+
+  test:
+    desc: Run unit and integration tests
+    cmds:
+      - cargo test --locked
+
+  lint:
+    desc: rustfmt check and clippy (pedantic) with zero warnings
+    cmds:
+      - cargo fmt --check
+      - cargo clippy --locked --all-targets -- -D warnings
+
+  build:
+    desc: Release build into target/release/
+    cmds:
+      - cargo build --locked --release
+
+  deny:
+    desc: Supply-chain checks (needs `cargo install cargo-deny`)
+    cmds:
+      - cargo deny check

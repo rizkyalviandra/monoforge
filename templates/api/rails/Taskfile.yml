@@ -1,12 +1,37 @@
-# STUB (monoforge M2): the real api/rails template has not landed yet.
+# https://taskfile.dev
 version: '3'
 
 tasks:
-  setup: &stub
+  setup:
+    desc: Install gems
     cmds:
-      - cmd: echo "api/rails is a stub template; nothing to do yet."
-        silent: true
-  dev: *stub
-  test: *stub
-  lint: *stub
-  build: *stub
+      - bundle install
+
+  dev:
+    desc: Run the API (code reloads on change)
+    cmds:
+      - bundle exec rails server
+
+  test:
+    desc: Run RSpec
+    cmds:
+      - bundle exec rspec
+
+  lint:
+    desc: RuboCop (rails, rspec, performance) and Brakeman with zero warnings
+    cmds:
+      - bundle exec rubocop
+      - bundle exec brakeman --quiet --no-pager --no-summary --ensure-latest
+
+  build:
+    desc: Check the app eager-loads in production (Rails has no compile step)
+    env:
+      RAILS_ENV: production
+      SECRET_KEY_BASE_DUMMY: '1'
+    cmds:
+      - bundle exec rails zeitwerk:check
+
+  audit:
+    desc: Check gems for known vulnerabilities (bundler-audit)
+    cmds:
+      - bundle exec bundler-audit check --update --config config/bundler-audit.yml

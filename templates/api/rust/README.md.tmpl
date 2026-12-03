@@ -1,3 +1,26 @@
-# [[ .Name ]] / api (rust)
+# [[ .Name ]] API (Rust)
 
-> STUB (Milestone 3): real template lands in Milestone 2.
+Axum 0.8 · Tokio · tracing (JSON logs) · thiserror · RFC 9457 errors
+
+```
+src/main.rs        startup: config, logging, graceful shutdown (thin)
+src/http/          router, middleware, handlers, problem responses
+src/service/       use cases
+src/domain/        types and rules, no framework code
+src/repository/    storage adapters
+src/config.rs      environment variables
+tests/             integration tests against the router
+```
+
+| Variable    | Default | Meaning                          |
+| ----------- | ------- | -------------------------------- |
+| `API_PORT`  | `8080`  | HTTP port                        |
+| `LOG_LEVEL` | `info`  | `debug`, `info`, `warn`, `error` |
+
+| Task (from the repo root) | Does                                                      |
+| ------------------------- | --------------------------------------------------------- |
+| `task api:dev`            | `cargo run`                                               |
+| `task api:test`           | Unit and integration tests                                |
+| `task api:lint`           | `cargo fmt --check`, clippy pedantic with `-D warnings`   |
+| `task api:build`          | Release binary at `target/release/api`                    |
+| `task api:deny`           | cargo-deny (install with `cargo install cargo-deny`)      |

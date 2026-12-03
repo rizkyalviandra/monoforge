@@ -1,3 +1,24 @@
-# [[ .Name ]] / api (ts)
+# [[ .Name ]] API (NestJS)
 
-> STUB (Milestone 3): real template lands in Milestone 2.
+NestJS 12 · TypeScript (strict) · Jest + supertest · JSON logs · RFC 9457 errors
+
+```
+src/main.ts              bootstrap (config, logger, shutdown hooks)
+src/<feature>/domain/         types and rules, no framework code
+src/<feature>/application/    services (use cases)
+src/<feature>/transport/      controllers (HTTP)
+src/platform/            config and cross-cutting HTTP concerns
+test/                    e2e tests against the whole app
+```
+
+| Variable    | Default | Meaning                          |
+| ----------- | ------- | -------------------------------- |
+| `API_PORT`  | `8080`  | HTTP port                        |
+| `LOG_LEVEL` | `info`  | `debug`, `info`, `warn`, `error` |
+
+| Task (from the repo root) | Does                                              |
+| ------------------------- | ------------------------------------------------- |
+| `task api:dev`            | Run with restart on change                        |
+| `task api:test`           | Unit and e2e tests                                |
+| `task api:lint`           | `tsc`, ESLint (`strictTypeChecked`), Prettier     |
+| `task api:build`          | Compile into `dist/` (`node dist/main.js` to run) |

@@ -23,3 +23,7 @@ allowBuilds:
   # The platform binary comes from optionalDependencies; the script only re-checks it.
   esbuild: false
 [[- end ]]
+[[- if eq .API "ts" ]]
+  # Used by the Nest CLI watcher; prebuilt binaries come from optionalDependencies.
+  "@parcel/watcher": false
+[[- end ]]

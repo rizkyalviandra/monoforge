@@ -1,12 +1,31 @@
-# STUB (monoforge M2): the real api/ts template has not landed yet.
+# https://taskfile.dev
 version: '3'
 
 tasks:
-  setup: &stub
+  setup:
+    desc: Dependencies are installed by the root `pnpm install`
     cmds:
-      - cmd: echo "api/ts is a stub template; nothing to do yet."
+      - cmd: echo "api dependencies come from the root pnpm workspace."
         silent: true
-  dev: *stub
-  test: *stub
-  lint: *stub
-  build: *stub
+
+  dev:
+    desc: Run the API and restart on changes
+    cmds:
+      - pnpm run dev
+
+  test:
+    desc: Run unit tests and e2e tests (Jest + supertest)
+    cmds:
+      - pnpm run test
+
+  lint:
+    desc: Typecheck, ESLint and Prettier with zero warnings
+    cmds:
+      - pnpm run typecheck
+      - pnpm run lint
+      - pnpm run format:check
+
+  build:
+    desc: Compile into dist/ (run with `node dist/main.js`)
+    cmds:
+      - pnpm run build

@@ -118,8 +118,9 @@ func read(t *testing.T, p string) string {
 }
 
 // TestNoLeftoverDelimiters checks every file rendered from a *.tmpl, for every
-// combination, for unrendered [[ ]] placeholders. Non-template files are
-// skipped because they may legitimately contain "[[" (e.g. Cargo.toml).
+// combination, for unrendered template actions. Actions in this repo always
+// open with "[[ " or "[[-"; TOML array tables ("[[bin]]", "[[package]]") never
+// have a space or dash there, so they are not reported.
 func TestNoLeftoverDelimiters(t *testing.T) {
 	g := generator.New(templates.FS)
 	for _, cfg := range domain.AllCombinations("my-app") {
@@ -143,7 +144,7 @@ func TestNoLeftoverDelimiters(t *testing.T) {
 					if err != nil {
 						return err
 					}
-					if strings.Contains(string(b), "[[") {
+					if strings.Contains(string(b), "[[ ") || strings.Contains(string(b), "[[-") {
 						t.Errorf("%s: leftover [[ placeholder", p)
 					}
 					return nil

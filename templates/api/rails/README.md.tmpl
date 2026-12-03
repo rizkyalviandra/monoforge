@@ -1,3 +1,29 @@
-# [[ .Name ]] / api (rails)
+# [[ .Name ]] API (Rails)
 
-> STUB (Milestone 3): real template lands in Milestone 2.
+Rails 8.1 (`--api`) · Puma · RSpec + FactoryBot · RuboCop · Brakeman · JSON logs · RFC 9457 errors
+
+```
+app/controllers/   thin controllers; ApplicationController renders problem+json
+app/services/      service objects (use cases)
+lib/               framework-free code (e.g. the JSON log formatter)
+spec/              RSpec: requests/, services/, lib/
+```
+
+| Variable          | Default | Meaning                                         |
+| ----------------- | ------- | ----------------------------------------------- |
+| `API_PORT`        | `8080`  | HTTP port (`PORT` also works)                   |
+| `LOG_LEVEL`       | `info`  | `debug`, `info`, `warn`, `error`                |
+| `SECRET_KEY_BASE` | —       | Required in production (`bin/rails secret`)     |
+
+| Task (from the repo root) | Does                                                |
+| ------------------------- | --------------------------------------------------- |
+| `task api:dev`            | `rails server`                                      |
+| `task api:test`           | RSpec                                               |
+| `task api:lint`           | RuboCop and Brakeman                                |
+| `task api:build`          | Eager-load check in production (`zeitwerk:check`)   |
+| `task api:audit`          | bundler-audit against the advisory database         |
+
+Active Record is not included, so `bundle install` needs no database
+libraries. To use the Postgres from `infra/`, add `gem "pg"`, require
+`active_record/railtie` in `config/application.rb` and create
+`config/database.yml` reading `DATABASE_URL`.
