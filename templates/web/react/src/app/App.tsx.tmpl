@@ -1,0 +1,12 @@
+import { HealthStatus } from '../features/health/components/HealthStatus';
+import { t } from '../shared/i18n/t';
+
+export function App() {
+  return (
+    <main className="page">
+      <h1>[[ .Name ]]</h1>
+      <p>{t('app.intro')}</p>
+      <HealthStatus />
+    </main>
+  );
+}

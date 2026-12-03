@@ -129,8 +129,9 @@ Semua template wajib memakai lint ketat dan arsitektur sesuai praktik standar in
 - [x] `templates/base`: root `Taskfile.yml`, `pnpm-workspace.yaml` (+ `allowBuilds` untuk pnpm 12), `package.json`, `.env.example`, `.gitignore`, README — **template-curator**
 - [x] `templates/contracts`: `openapi.yaml` + `components/schemas` (Health, Problem RFC 9457) + Taskfile gen kondisional per konsumen (openapi-typescript; dart-dio menyusul bersama `mobile/flutter`) — **template-curator**
 - [x] `templates/infra`: docker-compose `postgres:18.7-alpine3.24` + `redis:8.12.0-alpine3.23`, bind `127.0.0.1`, healthcheck — **template-curator**
-- [ ] Minimal satu per layer dulu: ~~`api/go`~~ ✅, `web/react`, `mobile/flutter` — **template-curator**
+- [ ] Minimal satu per layer dulu: ~~`api/go`~~ ✅, ~~`web/react`~~ ✅, `mobile/flutter` — **template-curator**
   > Fase 1 (2026-12-03): `api/go` lengkap (chi v5.5.0, golangci-lint v2 strict, hexagonal, contoh health, test). Penyesuaian nama: `internal/transport/httpapi` (bukan `transport/http`, agar tidak bentrok dengan `net/http`) dan `internal/platform/logging` (bukan `log`). Slot lain masih stub dengan `Taskfile.yml` no-op supaya `task` root valid untuk ke-125 kombinasi.
+  > Fase 2 (2026-12-03): `web/react` lengkap (React 19.3, Vite 8, TS 6.0 strict, TanStack Query, openapi-fetch, ESLint 9 strictTypeChecked + react-hooks + jsx-a11y strict, Prettier, Vitest 5, Playwright). Versi dipilih demi kompatibilitas peer: TypeScript 6.0.x (typescript-eslint belum mendukung TS 7) dan ESLint 9.x (jsx-a11y belum mendukung ESLint 10). Dev server mem-proxy `/api` ke API.
 - [ ] Sisa slot: `api/{rails,rust,ts,dotnet}`, `web/{next,vue,nuxt,svelte,sveltekit}`, `mobile/react-native` — **template-curator**
 - [ ] Setiap template slot memenuhi tabel "Standar lint & arsitektur" (config lint, struktur feature-based, contoh fitur) — **template-curator**
 - [x] Root: `.editorconfig`, `lefthook.yml`, `.spectral.yaml` di contracts — **template-curator**
