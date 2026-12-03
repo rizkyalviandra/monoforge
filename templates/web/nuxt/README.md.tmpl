@@ -1,3 +1,21 @@
-# [[ .Name ]] / web (nuxt)
+# [[ .Name ]] web (Nuxt)
 
-> STUB (Milestone 3): real template lands in Milestone 2.
+Nuxt 4 · Vue 3.5 · TypeScript (strict) · TanStack Query · openapi-fetch · Vitest · Playwright
+
+```
+app/pages/      routes only (thin)
+app/features/   one folder per feature: composables, components, tests
+app/shared/     generated API client, i18n messages, styles and tokens
+server/routes/  forwards /api/** to the API
+e2e/            Playwright tests
+```
+
+API types come from `packages/contracts` (`task contracts:gen` writes `app/shared/api/schema.d.ts`). `server/routes/api` forwards `/api/**` to `http://localhost:8080` at request time (override with `API_URL`, no rebuild needed). Nuxt telemetry is off (`telemetry: false`).
+
+| Task (from the repo root)                | Does                                                      |
+| ---------------------------------------- | --------------------------------------------------------- |
+| `task web:dev`                           | Nuxt dev server                                           |
+| `task web:test`                          | Vitest                                                    |
+| `task web:lint`                          | `nuxt typecheck`, ESLint (`@nuxt/eslint`, a11y), Prettier |
+| `task web:build`                         | Production build into `.output/`                          |
+| `task web:e2e:setup` then `task web:e2e` | Playwright                                                |

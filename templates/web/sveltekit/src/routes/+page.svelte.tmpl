@@ -1,0 +1,12 @@
+<script lang="ts">
+  import HealthStatus from '#lib/features/health/components/HealthStatus.svelte';
+  import { t } from '#lib/shared/i18n/t.ts';
+
+  // Routes stay thin: compose features, keep logic in src/lib/features.
+</script>
+
+<main class="page">
+  <h1>[[ .Name ]]</h1>
+  <p>{t('app.intro')}</p>
+  <HealthStatus />
+</main>

@@ -15,3 +15,11 @@ packages:
 allowBuilds:
   lefthook: false
   "@scarf/scarf": false
+[[- if or (eq .Web "vue") (eq .Web "nuxt") ]]
+  # Its default files already target Vue 3; the script only switches to Vue 2.
+  vue-demi: false
+[[- end ]]
+[[- if eq .Web "nuxt" ]]
+  # The platform binary comes from optionalDependencies; the script only re-checks it.
+  esbuild: false
+[[- end ]]

@@ -1,3 +1,21 @@
-# [[ .Name ]] / web (sveltekit)
+# [[ .Name ]] web (SvelteKit)
 
-> STUB (Milestone 3): real template lands in Milestone 2.
+SvelteKit 3 · Svelte 5 (runes) · TypeScript (strict, `svelte-check`) · TanStack Query · openapi-fetch · Vitest · Playwright
+
+```
+src/routes/          routes and layouts only (thin)
+src/lib/features/    one folder per feature: query hooks, components, tests
+src/lib/shared/      generated API client, i18n messages, styles and tokens
+src/hooks.server.ts  forwards /api/* to the API
+e2e/                 Playwright tests
+```
+
+API types come from `packages/contracts` (`task contracts:gen` writes `src/lib/shared/api/schema.d.ts`). `src/hooks.server.ts` forwards `/api/*` to `http://localhost:8080` at request time (override with `API_URL`, no rebuild needed). Production uses `@sveltejs/adapter-node` (`node build`).
+
+| Task (from the repo root)                | Does                                                  |
+| ---------------------------------------- | ----------------------------------------------------- |
+| `task web:dev`                           | SvelteKit dev server                                  |
+| `task web:test`                          | Vitest                                                |
+| `task web:lint`                          | `svelte-check` (a11y warnings fail), ESLint, Prettier |
+| `task web:build`                         | Production build into `build/`                        |
+| `task web:e2e:setup` then `task web:e2e` | Playwright                                            |

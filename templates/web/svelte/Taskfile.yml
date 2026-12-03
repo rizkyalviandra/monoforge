@@ -1,12 +1,41 @@
-# STUB (monoforge M2): the real web/svelte template has not landed yet.
+# https://taskfile.dev
 version: '3'
 
 tasks:
-  setup: &stub
+  setup:
+    desc: Dependencies are installed by the root `pnpm install`
     cmds:
-      - cmd: echo "web/svelte is a stub template; nothing to do yet."
+      - cmd: echo "web dependencies come from the root pnpm workspace."
         silent: true
-  dev: *stub
-  test: *stub
-  lint: *stub
-  build: *stub
+
+  dev:
+    desc: Start the Vite dev server (proxies /api to the API)
+    cmds:
+      - pnpm run dev
+
+  test:
+    desc: Run unit and component tests (Vitest + Testing Library)
+    cmds:
+      - pnpm run test
+
+  lint:
+    desc: Typecheck, ESLint and Prettier with zero warnings
+    cmds:
+      - pnpm run typecheck
+      - pnpm run lint
+      - pnpm run format:check
+
+  build:
+    desc: Production build into dist/
+    cmds:
+      - pnpm run build
+
+  e2e:setup:
+    desc: Download the Playwright browser (once)
+    cmds:
+      - pnpm exec playwright install chromium
+
+  e2e:
+    desc: Run Playwright end-to-end tests against a production build
+    cmds:
+      - pnpm run e2e

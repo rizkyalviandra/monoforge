@@ -1,0 +1,6 @@
+.nuxt
+.output
+coverage
+playwright-report
+test-results
+app/shared/api/schema.d.ts

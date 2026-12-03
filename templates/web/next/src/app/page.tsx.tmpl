@@ -1,0 +1,13 @@
+import { HealthStatus } from '../features/health/components/HealthStatus';
+import { t } from '../shared/i18n/t';
+
+// Routes stay thin: compose features, keep logic in src/features.
+export default function HomePage() {
+  return (
+    <main className="page">
+      <h1>[[ .Name ]]</h1>
+      <p>{t('app.intro')}</p>
+      <HealthStatus />
+    </main>
+  );
+}

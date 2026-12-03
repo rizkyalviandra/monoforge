@@ -1,0 +1,28 @@
+// https://nuxt.com/docs/api/configuration/nuxt-config
+export default defineNuxtConfig({
+  compatibilityDate: '2026-12-01',
+  modules: ['@nuxt/eslint'],
+  css: ['~/shared/styles/global.css'],
+  app: {
+    head: {
+      title: '[[ .Name ]]',
+      htmlAttrs: { lang: 'en' },
+    },
+  },
+  typescript: {
+    strict: true,
+    tsConfig: {
+      compilerOptions: {
+        noUncheckedIndexedAccess: true,
+        noImplicitOverride: true,
+        noFallthroughCasesInSwitch: true,
+      },
+    },
+  },
+  eslint: {
+    // Strict, type-aware typescript-eslint rules (strict-type-checked).
+    config: { typescript: { strict: true, tsconfigPath: './tsconfig.json' } },
+  },
+  telemetry: false,
+  devtools: { enabled: false },
+});

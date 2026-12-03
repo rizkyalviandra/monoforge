@@ -10,7 +10,11 @@ tasks:
   gen:
     desc: Generate API clients for every consumer app
     cmds:
-[[- if .HasWeb ]]
+[[- if eq .Web "nuxt" ]]
+      - pnpm exec openapi-typescript openapi.yaml -o ../../apps/web/app/shared/api/schema.d.ts
+[[- else if eq .Web "sveltekit" ]]
+      - pnpm exec openapi-typescript openapi.yaml -o ../../apps/web/src/lib/shared/api/schema.d.ts
+[[- else if .HasWeb ]]
       - pnpm exec openapi-typescript openapi.yaml -o ../../apps/web/src/shared/api/schema.d.ts
 [[- end ]]
 [[- if eq .Mobile "react-native" ]]

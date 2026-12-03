@@ -1,3 +1,20 @@
-# [[ .Name ]] / web (vue)
+# [[ .Name ]] web (Vue)
 
-> STUB (Milestone 3): real template lands in Milestone 2.
+Vue 3.5 · Vite · TypeScript (strict, `vue-tsc`) · TanStack Query · openapi-fetch · Vitest · Playwright
+
+```
+src/app/        app shell (thin)
+src/features/   one folder per feature: composables, components, tests
+src/shared/     generated API client, i18n messages, styles and tokens
+e2e/            Playwright tests
+```
+
+API types come from `packages/contracts` (`task contracts:gen` writes `src/shared/api/schema.d.ts`). The dev server proxies `/api` to `http://localhost:8080` (override with `API_URL`).
+
+| Task (from the repo root)                | Does                                                                     |
+| ---------------------------------------- | ------------------------------------------------------------------------ |
+| `task web:dev`                           | Vite dev server                                                          |
+| `task web:test`                          | Vitest                                                                   |
+| `task web:lint`                          | `vue-tsc`, ESLint (`strictTypeChecked`, vue recommended, a11y), Prettier |
+| `task web:build`                         | Production build into `dist/`                                            |
+| `task web:e2e:setup` then `task web:e2e` | Playwright                                                               |

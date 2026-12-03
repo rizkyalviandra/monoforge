@@ -1,0 +1,6 @@
+build
+.svelte-kit
+coverage
+playwright-report
+test-results
+src/lib/shared/api/schema.d.ts
