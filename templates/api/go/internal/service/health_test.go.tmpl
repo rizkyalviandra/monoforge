@@ -1,0 +1,35 @@
+package service_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"[[ .Module ]]/internal/domain"
+	"[[ .Module ]]/internal/service"
+)
+
+func TestHealthCheck(t *testing.T) {
+	cancelled, cancel := context.WithCancel(context.Background())
+	cancel()
+	tests := []struct {
+		name       string
+		ctx        context.Context
+		wantStatus domain.HealthStatus
+		wantErr    error
+	}{
+		{name: "alive", ctx: context.Background(), wantStatus: domain.HealthOK},
+		{name: "cancelled context", ctx: cancelled, wantErr: context.Canceled},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := service.NewHealth().Check(tt.ctx)
+			if !errors.Is(err, tt.wantErr) {
+				t.Fatalf("Check() error = %v, want %v", err, tt.wantErr)
+			}
+			if got != tt.wantStatus {
+				t.Fatalf("Check() = %q, want %q", got, tt.wantStatus)
+			}
+		})
+	}
+}

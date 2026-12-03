@@ -1,0 +1,42 @@
+package config_test
+
+import (
+	"errors"
+	"log/slog"
+	"testing"
+
+	"[[ .Module ]]/internal/platform/config"
+)
+
+func TestLoad(t *testing.T) {
+	tests := []struct {
+		name    string
+		env     map[string]string
+		want    config.Config
+		wantErr bool
+	}{
+		{name: "defaults", env: nil, want: config.Config{Port: 8080, LogLevel: slog.LevelInfo}},
+		{name: "custom", env: map[string]string{"API_PORT": "9000", "LOG_LEVEL": "debug"}, want: config.Config{Port: 9000, LogLevel: slog.LevelDebug}},
+		{name: "port not a number", env: map[string]string{"API_PORT": "abc"}, wantErr: true},
+		{name: "port out of range", env: map[string]string{"API_PORT": "70000"}, wantErr: true},
+		{name: "port zero", env: map[string]string{"API_PORT": "0"}, wantErr: true},
+		{name: "unknown log level", env: map[string]string{"LOG_LEVEL": "loud"}, wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := config.Load(func(k string) string { return tt.env[k] })
+			if tt.wantErr {
+				if !errors.Is(err, config.ErrInvalid) {
+					t.Fatalf("Load() error = %v, want ErrInvalid", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("Load() unexpected error: %v", err)
+			}
+			if got != tt.want {
+				t.Fatalf("Load() = %+v, want %+v", got, tt.want)
+			}
+		})
+	}
+}

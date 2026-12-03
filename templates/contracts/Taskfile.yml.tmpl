@@ -1,0 +1,22 @@
+# https://taskfile.dev
+version: '3'
+
+tasks:
+  lint:
+    desc: Lint the OpenAPI contract (warnings fail)
+    cmds:
+      - pnpm run lint
+
+  gen:
+    desc: Generate API clients for every consumer app
+    cmds:
+[[- if .HasWeb ]]
+      - pnpm exec openapi-typescript openapi.yaml -o ../../apps/web/src/shared/api/schema.d.ts
+[[- end ]]
+[[- if eq .Mobile "react-native" ]]
+      - pnpm exec openapi-typescript openapi.yaml -o ../../apps/mobile/src/shared/api/schema.d.ts
+[[- end ]]
+[[- if not (or .HasWeb (eq .Mobile "react-native")) ]]
+      - cmd: echo "No generated clients for this project's apps yet."
+        silent: true
+[[- end ]]

@@ -1,0 +1,48 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"io"
+	"net"
+	"strconv"
+	"testing"
+
+	"[[ .Module ]]/internal/platform/config"
+)
+
+func env(port string) func(string) string {
+	return func(key string) string {
+		if key == "API_PORT" {
+			return port
+		}
+		return ""
+	}
+}
+
+func freePort(t *testing.T) string {
+	t.Helper()
+	l, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	port := l.Addr().(*net.TCPAddr).Port
+	if err := l.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return strconv.Itoa(port)
+}
+
+func TestRunInvalidConfig(t *testing.T) {
+	if err := run(context.Background(), env("not-a-port"), io.Discard); !errors.Is(err, config.ErrInvalid) {
+		t.Fatalf("run() error = %v, want config.ErrInvalid", err)
+	}
+}
+
+func TestRunShutsDownWhenContextIsCancelled(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if err := run(ctx, env(freePort(t)), io.Discard); err != nil {
+		t.Fatalf("run() error = %v, want nil after cancellation", err)
+	}
+}

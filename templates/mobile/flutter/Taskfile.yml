@@ -1,0 +1,12 @@
+# STUB (monoforge M2): the real mobile/flutter template has not landed yet.
+version: '3'
+
+tasks:
+  setup: &stub
+    cmds:
+      - cmd: echo "mobile/flutter is a stub template; nothing to do yet."
+        silent: true
+  dev: *stub
+  test: *stub
+  lint: *stub
+  build: *stub

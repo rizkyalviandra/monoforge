@@ -1,0 +1,63 @@
+package httpapi_test
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"[[ .Module ]]/internal/domain"
+	"[[ .Module ]]/internal/transport/httpapi"
+)
+
+type fakeHealth struct{ err error }
+
+func (f fakeHealth) Check(context.Context) (domain.HealthStatus, error) {
+	if f.err != nil {
+		return "", f.err
+	}
+	return domain.HealthOK, nil
+}
+
+func TestRouter(t *testing.T) {
+	tests := []struct {
+		name        string
+		method      string
+		path        string
+		health      fakeHealth
+		wantStatus  int
+		wantType    string
+		wantBodyKey string
+		wantBodyVal any
+	}{
+		{"health ok", http.MethodGet, "/healthz", fakeHealth{}, http.StatusOK, "application/json", "status", "ok"},
+		{"health failing", http.MethodGet, "/healthz", fakeHealth{err: errors.New("db down")}, http.StatusServiceUnavailable, "application/problem+json", "status", float64(503)},
+		{"unknown route", http.MethodGet, "/nope", fakeHealth{}, http.StatusNotFound, "application/problem+json", "title", "Not found"},
+		{"wrong method", http.MethodPost, "/healthz", fakeHealth{}, http.StatusMethodNotAllowed, "application/problem+json", "title", "Method not allowed"},
+	}
+	logger := slog.New(slog.DiscardHandler)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			req := httptest.NewRequestWithContext(context.Background(), tt.method, tt.path, http.NoBody)
+			httpapi.NewRouter(logger, tt.health).ServeHTTP(rec, req)
+
+			if rec.Code != tt.wantStatus {
+				t.Fatalf("status = %d, want %d", rec.Code, tt.wantStatus)
+			}
+			if got := rec.Header().Get("Content-Type"); got != tt.wantType {
+				t.Fatalf("Content-Type = %q, want %q", got, tt.wantType)
+			}
+			var body map[string]any
+			if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+				t.Fatalf("body is not JSON: %v", err)
+			}
+			if body[tt.wantBodyKey] != tt.wantBodyVal {
+				t.Fatalf("body[%q] = %v, want %v", tt.wantBodyKey, body[tt.wantBodyKey], tt.wantBodyVal)
+			}
+		})
+	}
+}

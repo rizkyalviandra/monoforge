@@ -1,0 +1,13 @@
+{
+  "name": "@[[ .Name ]]/contracts",
+  "private": true,
+  "scripts": {
+    "lint": "spectral lint openapi.yaml --fail-severity=warn"
+  },
+  "devDependencies": {
+    "@stoplight/spectral-cli": "6.17.1"
+[[- if or .HasWeb (eq .Mobile "react-native") ]],
+    "openapi-typescript": "7.13.0"
+[[- end ]]
+  }
+}

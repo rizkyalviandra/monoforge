@@ -1,3 +1,23 @@
-# [[ .Name ]] / api (go)
+# [[ .Name ]] API (Go)
 
-> STUB (Milestone 3): real template lands in Milestone 2.
+Go 1.27 · [chi](https://go-chi.io) · `log/slog` · golangci-lint v2
+
+```
+cmd/api/                    entry point: config, wiring, graceful shutdown
+internal/domain/            business types and rules (no framework imports)
+internal/service/           use cases; depend on ports (interfaces)
+internal/repository/        storage adapters (Postgres, Redis, external APIs)
+internal/transport/httpapi/ HTTP handlers, routing, RFC 9457 errors
+internal/platform/          config and logging
+```
+
+Dependencies point inward: `transport → service → domain`. The HTTP API must match `packages/contracts/openapi.yaml`.
+
+| Task | Command |
+|---|---|
+| Run | `task api:dev` from the repo root (loads `.env`) |
+| Test | `task api:test` |
+| Lint | `task api:lint` |
+| Build | `task api:build` → `bin/api` |
+
+Configuration: `API_PORT` (default 8080), `LOG_LEVEL` (debug, info, warn, error; default info).

@@ -1,0 +1,59 @@
+// Package httpapi exposes the services over HTTP. Handlers translate between
+// HTTP and service calls; they hold no business logic.
+package httpapi
+
+import (
+	"context"
+	"log/slog"
+	"net/http"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
+
+	"[[ .Module ]]/internal/domain"
+)
+
+const requestTimeout = 30 * time.Second
+
+// HealthChecker is the port the health handler depends on.
+type HealthChecker interface {
+	Check(ctx context.Context) (domain.HealthStatus, error)
+}
+
+// NewRouter wires middleware and routes. Paths match packages/contracts.
+func NewRouter(logger *slog.Logger, health HealthChecker) http.Handler {
+	r := chi.NewRouter()
+	r.Use(middleware.RequestID)
+	r.Use(requestLogger(logger))
+	r.Use(middleware.Recoverer)
+	r.Use(middleware.Timeout(requestTimeout))
+
+	r.NotFound(func(w http.ResponseWriter, _ *http.Request) {
+		writeProblem(w, http.StatusNotFound, "Not found", "")
+	})
+	r.MethodNotAllowed(func(w http.ResponseWriter, _ *http.Request) {
+		writeProblem(w, http.StatusMethodNotAllowed, "Method not allowed", "")
+	})
+
+	r.Get("/healthz", healthHandler(logger, health))
+	return r
+}
+
+// requestLogger logs one structured line per request.
+func requestLogger(logger *slog.Logger) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			start := time.Now()
+			ww := middleware.NewWrapResponseWriter(w, r.ProtoMajor)
+			next.ServeHTTP(ww, r)
+			logger.InfoContext(r.Context(), "request",
+				slog.String("method", r.Method),
+				slog.String("path", r.URL.Path),
+				slog.Int("status", ww.Status()),
+				slog.Duration("duration", time.Since(start)),
+				slog.String("request_id", middleware.GetReqID(r.Context())),
+			)
+		})
+	}
+}

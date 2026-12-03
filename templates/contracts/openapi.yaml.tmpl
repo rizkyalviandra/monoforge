@@ -1,0 +1,33 @@
+openapi: 3.1.0
+info:
+  title: [[ .Name | pascal ]] API
+  version: 0.1.0
+  description: Public HTTP API of [[ .Name ]]. This file is the source of truth; clients are generated from it.
+  contact:
+    name: [[ .Name ]] maintainers
+servers:
+  - url: http://localhost:8080
+    description: Local development
+tags:
+  - name: health
+    description: Service health checks
+paths:
+  /healthz:
+    get:
+      operationId: getHealth
+      tags: [health]
+      summary: Liveness check
+      description: Returns 200 while the process is able to serve requests.
+      responses:
+        "200":
+          description: The service is alive.
+          content:
+            application/json:
+              schema:
+                $ref: ./components/schemas/Health.yaml
+        default:
+          description: Unexpected error.
+          content:
+            application/problem+json:
+              schema:
+                $ref: ./components/schemas/Problem.yaml

@@ -1,0 +1,12 @@
+# STUB (monoforge M2): the real api/dotnet template has not landed yet.
+version: '3'
+
+tasks:
+  setup: &stub
+    cmds:
+      - cmd: echo "api/dotnet is a stub template; nothing to do yet."
+        silent: true
+  dev: *stub
+  test: *stub
+  lint: *stub
+  build: *stub

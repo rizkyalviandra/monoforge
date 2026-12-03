@@ -14,7 +14,7 @@ monoforge new my-app --api go --web react --mobile flutter
 
 Run `monoforge new` without flags in a terminal for an interactive prompt, or `monoforge new --help` for all flags.
 
-> **Status:** pre-release. The CLI works; slot templates are still stubs.
+> **Status:** pre-release. The CLI works. Base, contracts, infra and the `go` API template are complete; other slot templates are stubs.
 
 ## License
 

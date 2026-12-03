@@ -1,0 +1,17 @@
+packages:
+  - packages/*
+[[- if .HasWeb ]]
+  - apps/web
+[[- end ]]
+[[- if eq .Mobile "react-native" ]]
+  - apps/mobile
+[[- end ]]
+[[- if eq .API "ts" ]]
+  - apps/api
+[[- end ]]
+
+# Dependency build scripts are denied unless listed as true here.
+# lefthook hooks are installed by `task hooks`; @scarf/scarf is telemetry.
+allowBuilds:
+  lefthook: false
+  "@scarf/scarf": false

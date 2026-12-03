@@ -60,7 +60,7 @@ Cara pakai: kerjakan milestone berurutan; tiap task punya pemilik agent sesuai `
 | Q17 | Template **statis, di-embed** (`embed.FS`), tanpa memanggil scaffolder eksternal |
 | Q25 | Hanya file **`.tmpl`** yang di-render, dengan delimiter **`[[ ]]`**; suffix `.tmpl` dibuang. File lain di-copy apa adanya. Cek placeholder tersisa = cari `[[` pada hasil render `.tmpl` |
 | Q22 | `--name` wajib kebab-case `^[a-z][a-z0-9-]{0,63}$`; template funcs menurunkan `snake_case` (Dart/Rust/Ruby), `PascalCase` (modul Rails), dll |
-| Q23 | `--module` untuk go.mod `apps/api`, default `<name>/apps/api` |
+| Q23 | `--module` untuk go.mod `apps/api`, default `example.com/<name>/apps/api` (diubah 2026-12-03: path tanpa titik membuat gofumpt/goimports gagal di `task lint`) |
 | Q24 | Versi dependency di template **pin exact** + **Renovate** di repo monoforge |
 
 ### Keamanan file
@@ -126,17 +126,18 @@ Semua template wajib memakai lint ketat dan arsitektur sesuai praktik standar in
 - [x] Test table-driven, coverage ≥95% `internal/` — **cross-platform-qa** (TDD: test ditulis duluan bersama tiap task di atas)
 
 ### Milestone 2 — Baseline Templates (~2–4 hari)
-- [ ] `templates/base`: root `Taskfile.yml`, `pnpm-workspace.yaml`, `.env.example`, README — **template-curator**
-- [ ] `templates/contracts`: `openapi.yaml` + Taskfile gen kondisional per konsumen — **template-curator**
-- [ ] `templates/infra`: docker-compose Postgres + Redis — **template-curator**
-- [ ] Minimal satu per layer dulu: `api/go`, `web/react`, `mobile/flutter` — **template-curator**
+- [x] `templates/base`: root `Taskfile.yml`, `pnpm-workspace.yaml` (+ `allowBuilds` untuk pnpm 12), `package.json`, `.env.example`, `.gitignore`, README — **template-curator**
+- [x] `templates/contracts`: `openapi.yaml` + `components/schemas` (Health, Problem RFC 9457) + Taskfile gen kondisional per konsumen (openapi-typescript; dart-dio menyusul bersama `mobile/flutter`) — **template-curator**
+- [x] `templates/infra`: docker-compose `postgres:18.7-alpine3.24` + `redis:8.12.0-alpine3.23`, bind `127.0.0.1`, healthcheck — **template-curator**
+- [ ] Minimal satu per layer dulu: ~~`api/go`~~ ✅, `web/react`, `mobile/flutter` — **template-curator**
+  > Fase 1 (2026-12-03): `api/go` lengkap (chi v5.5.0, golangci-lint v2 strict, hexagonal, contoh health, test). Penyesuaian nama: `internal/transport/httpapi` (bukan `transport/http`, agar tidak bentrok dengan `net/http`) dan `internal/platform/logging` (bukan `log`). Slot lain masih stub dengan `Taskfile.yml` no-op supaya `task` root valid untuk ke-125 kombinasi.
 - [ ] Sisa slot: `api/{rails,rust,ts,dotnet}`, `web/{next,vue,nuxt,svelte,sveltekit}`, `mobile/react-native` — **template-curator**
 - [ ] Setiap template slot memenuhi tabel "Standar lint & arsitektur" (config lint, struktur feature-based, contoh fitur) — **template-curator**
-- [ ] Root: `.editorconfig`, `lefthook.yml`, `.spectral.yaml` di contracts — **template-curator**
+- [x] Root: `.editorconfig`, `lefthook.yml`, `.spectral.yaml` di contracts — **template-curator**
 - [x] Masukkan `.claude/agents/`, `CLAUDE.md`, `AGENTS.md` ke `templates/base/` sebagai `.tmpl`, kondisional per slot (Q38) — **template-curator**
 - [x] Test: tiap kombinasi menghasilkan `CLAUDE.md`, `AGENTS.md`, agent & skill slot aktif saja (`templates/embed_test.go`) — **cross-platform-qa**
 - [ ] Test: tiap kombinasi menghasilkan config lint slot aktif — **cross-platform-qa**
-- [ ] Test 125 kombinasi (struktur + tanpa placeholder) — **cross-platform-qa**
+- [x] Test 125 kombinasi (struktur + tanpa placeholder): `TestRenderAllCombinations`, `TestNoLeftoverDelimiters` — **cross-platform-qa**
 - [ ] Renovate config — **release-devops**
 
 ### Milestone 3 — CLI & Interactive Prompt (~1–2 hari)

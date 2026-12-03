@@ -1,0 +1,23 @@
+// Package service implements the application's use cases on top of the
+// domain. Services depend on ports (interfaces), never on transports.
+package service
+
+import (
+	"context"
+
+	"[[ .Module ]]/internal/domain"
+)
+
+// Health answers liveness checks.
+type Health struct{}
+
+// NewHealth returns a Health service.
+func NewHealth() *Health { return &Health{} }
+
+// Check reports the liveness status. It returns ctx.Err() if ctx is done.
+func (h *Health) Check(ctx context.Context) (domain.HealthStatus, error) {
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	return domain.HealthOK, nil
+}

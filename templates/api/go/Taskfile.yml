@@ -1,0 +1,32 @@
+# https://taskfile.dev
+version: '3'
+
+tasks:
+  setup:
+    desc: Download Go modules
+    cmds:
+      - go mod download
+
+  dev:
+    desc: Run the API (restart after changes)
+    cmds:
+      - go run ./cmd/api
+
+  test:
+    desc: Run tests (with the race detector where cgo is available)
+    cmds:
+      - cmd: go test -race -count=1 ./...
+        platforms: [linux, darwin]
+      - cmd: go test -count=1 ./...
+        platforms: [windows]
+
+  lint:
+    desc: Lint with zero warnings and check go.mod is tidy
+    cmds:
+      - golangci-lint run ./...
+      - go mod tidy -diff
+
+  build:
+    desc: Build the API binary into bin/
+    cmds:
+      - go build -trimpath -o bin/api{{exeExt}} ./cmd/api

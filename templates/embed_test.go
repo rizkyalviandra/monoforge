@@ -1,6 +1,7 @@
 package templates_test
 
 import (
+	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -114,4 +115,43 @@ func read(t *testing.T, p string) string {
 		t.Fatal(err)
 	}
 	return string(b)
+}
+
+// TestNoLeftoverDelimiters checks every file rendered from a *.tmpl, for every
+// combination, for unrendered [[ ]] placeholders. Non-template files are
+// skipped because they may legitimately contain "[[" (e.g. Cargo.toml).
+func TestNoLeftoverDelimiters(t *testing.T) {
+	g := generator.New(templates.FS)
+	for _, cfg := range domain.AllCombinations("my-app") {
+		cfg := cfg.WithDefaults()
+		t.Run(string(cfg.API)+"_"+string(cfg.Web)+"_"+string(cfg.Mobile), func(t *testing.T) {
+			t.Parallel()
+			out := t.TempDir()
+			if _, err := g.Render(cfg, out); err != nil {
+				t.Fatal(err)
+			}
+			for _, src := range generator.Sources(cfg) {
+				err := fs.WalkDir(templates.FS, src.From, func(p string, d fs.DirEntry, err error) error {
+					if err != nil || d.IsDir() || !strings.HasSuffix(p, ".tmpl") {
+						return err
+					}
+					rel := strings.TrimSuffix(strings.TrimPrefix(p, src.From+"/"), ".tmpl")
+					b, err := os.ReadFile(filepath.Join(out, filepath.FromSlash(src.To), filepath.FromSlash(rel)))
+					if errors.Is(err, fs.ErrNotExist) {
+						return nil // conditional template that opted out
+					}
+					if err != nil {
+						return err
+					}
+					if strings.Contains(string(b), "[[") {
+						t.Errorf("%s: leftover [[ placeholder", p)
+					}
+					return nil
+				})
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+		})
+	}
 }

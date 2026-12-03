@@ -1,0 +1,78 @@
+# https://taskfile.dev
+version: '3'
+
+dotenv: ['.env']
+
+includes:
+  contracts:
+    taskfile: ./packages/contracts/Taskfile.yml
+    dir: ./packages/contracts
+[[- range .Slots ]]
+  [[ .Layer ]]:
+    taskfile: ./[[ .OutputDir ]]/Taskfile.yml
+    dir: ./[[ .OutputDir ]]
+[[- end ]]
+
+tasks:
+  default:
+    cmds:
+      - task --list
+    silent: true
+
+  setup:
+    desc: Install dependencies and generate API clients
+    cmds:
+      - pnpm install
+      - task: hooks
+      - task: contracts:gen
+[[- range .Slots ]]
+      - task: [[ .Layer ]]:setup
+[[- end ]]
+
+  hooks:
+    desc: Install git hooks (lefthook) when this is a git repository
+    status:
+      - test ! -d .git
+    cmds:
+      - pnpm exec lefthook install
+
+  dev:
+    desc: Run every app in watch mode
+    deps:
+[[- range .Slots ]]
+      - [[ .Layer ]]:dev
+[[- end ]]
+
+  lint:
+    desc: Lint the contract and every app (zero warnings)
+    cmds:
+      - task: contracts:lint
+[[- range .Slots ]]
+      - task: [[ .Layer ]]:lint
+[[- end ]]
+
+  test:
+    desc: Run every test suite
+    cmds:
+[[- range .Slots ]]
+      - task: [[ .Layer ]]:test
+[[- end ]]
+
+  build:
+    desc: Build every app
+    cmds:
+[[- range .Slots ]]
+      - task: [[ .Layer ]]:build
+[[- end ]]
+[[- if .Infra ]]
+
+  infra:up:
+    desc: Start local Postgres and Redis
+    cmds:
+      - docker compose -f infra/docker-compose.yml up -d --wait
+
+  infra:down:
+    desc: Stop local services (data is kept in volumes)
+    cmds:
+      - docker compose -f infra/docker-compose.yml down
+[[- end ]]

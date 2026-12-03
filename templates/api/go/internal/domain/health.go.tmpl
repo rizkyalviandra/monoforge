@@ -1,0 +1,9 @@
+// Package domain holds business types and rules. It must not import
+// transport, storage or framework packages.
+package domain
+
+// HealthStatus reports whether the service can serve requests.
+type HealthStatus string
+
+// HealthOK means the service is alive.
+const HealthOK HealthStatus = "ok"

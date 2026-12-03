@@ -100,7 +100,7 @@ func (s Slot) OutputDir() string { return "apps/" + string(s.Layer) }
 type Config struct {
 	Name    string // kebab-case project name
 	Dir     string // output directory (OS path); defaults to Name
-	Module  string // Go module path for apps/api; defaults to <Name>/apps/api
+	Module  string // Go module path for apps/api; defaults to example.com/<Name>/apps/api
 	API     Stack
 	Web     Stack
 	Mobile  Stack
@@ -115,7 +115,9 @@ func (c Config) WithDefaults() Config {
 		c.Dir = c.Name
 	}
 	if c.Module == "" {
-		c.Module = c.Name + "/apps/api"
+		// A dotted first element keeps gofumpt/goimports from treating the
+		// module like a standard-library path.
+		c.Module = "example.com/" + c.Name + "/apps/api"
 	}
 	for _, p := range []*Stack{&c.API, &c.Web, &c.Mobile} {
 		if *p == "" {

@@ -64,7 +64,7 @@ func TestRunNonInteractive(t *testing.T) {
 			name:       "full flags",
 			args:       func(d string) []string { return []string{"new", "my-app", "--dir", d, "--api", "go", "--web", "react"} },
 			wantOut:    []string{"Created my-app", "apps/api", "apps/web", "infra", "cd " + "", "task dev"},
-			wantFiles:  []string{"README.md", "apps/api/README.md", "apps/web/README.md", "infra/docker-compose.yml", "packages/contracts/README.md"},
+			wantFiles:  []string{"README.md", "apps/api/README.md", "apps/web/README.md", "infra/docker-compose.yml", "packages/contracts/openapi.yaml"},
 			wantAbsent: []string{"apps/mobile"},
 		},
 		{

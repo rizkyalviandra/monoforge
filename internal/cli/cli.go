@@ -135,7 +135,7 @@ func newNewCmd(env Env) *cobra.Command {
 	fl := cmd.Flags()
 	fl.StringVar(&f.name, "name", "", "project name (kebab-case), same as the [name] argument")
 	fl.StringVar(&f.dir, "dir", "", "output directory (default: ./<name>)")
-	fl.StringVar(&f.module, "module", "", "Go module path for apps/api (default: <name>/apps/api)")
+	fl.StringVar(&f.module, "module", "", "Go module path for apps/api (default: example.com/<name>/apps/api)")
 	fl.StringVar(&f.api, "api", "", "API slot: "+stackList(domain.LayerAPI))
 	fl.StringVar(&f.web, "web", "", "Web slot: "+stackList(domain.LayerWeb))
 	fl.StringVar(&f.mobile, "mobile", "", "Mobile slot: "+stackList(domain.LayerMobile))

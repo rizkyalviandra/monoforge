@@ -1,0 +1,24 @@
+package httpapi
+
+import (
+	"log/slog"
+	"net/http"
+
+	"[[ .Module ]]/internal/domain"
+)
+
+type healthResponse struct {
+	Status domain.HealthStatus `json:"status"`
+}
+
+func healthHandler(logger *slog.Logger, health HealthChecker) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		status, err := health.Check(r.Context())
+		if err != nil {
+			logger.ErrorContext(r.Context(), "health check failed", slog.Any("error", err))
+			writeProblem(w, http.StatusServiceUnavailable, "Service unavailable", "The service can't handle requests right now. Try again shortly.")
+			return
+		}
+		writeJSON(w, http.StatusOK, healthResponse{Status: status})
+	}
+}

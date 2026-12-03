@@ -134,7 +134,7 @@ func TestWithDefaults(t *testing.T) {
 		{
 			name: "fills empty fields",
 			in:   domain.Config{Name: "shop"},
-			want: domain.Config{Name: "shop", Dir: "shop", Module: "shop/apps/api", API: domain.APINone, Web: domain.WebNone, Mobile: domain.MobileNone},
+			want: domain.Config{Name: "shop", Dir: "shop", Module: "example.com/shop/apps/api", API: domain.APINone, Web: domain.WebNone, Mobile: domain.MobileNone},
 		},
 		{
 			name: "keeps explicit fields",

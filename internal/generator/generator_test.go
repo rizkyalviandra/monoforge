@@ -162,7 +162,7 @@ func TestRenderContent(t *testing.T) {
 		"raw-brackets.txt":                "[[bin]] stays raw\n",
 		"Taskfile.yml":                    "includes:\n  api: ./apps/api\n  web: ./apps/web\n",
 		"packages/contracts/openapi.yaml": "title: MyApp\nweb: true\n",
-		"apps/api/go.mod":                 "module my-app/apps/api\n",
+		"apps/api/go.mod":                 "module example.com/my-app/apps/api\n",
 		"apps/api/README.md":              "my_app go\n",
 		"apps/web/src/next.txt":           "next",
 	}

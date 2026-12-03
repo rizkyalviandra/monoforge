@@ -1,0 +1,29 @@
+package httpapi
+
+import (
+	"encoding/json"
+	"net/http"
+)
+
+// problem is an RFC 9457 Problem Details body (see packages/contracts).
+type problem struct {
+	Type   string `json:"type"`
+	Title  string `json:"title"`
+	Status int    `json:"status"`
+	Detail string `json:"detail,omitempty"`
+}
+
+func writeProblem(w http.ResponseWriter, status int, title, detail string) {
+	write(w, status, "application/problem+json", problem{Type: "about:blank", Title: title, Status: status, Detail: detail})
+}
+
+func writeJSON(w http.ResponseWriter, status int, body any) {
+	write(w, status, "application/json", body)
+}
+
+func write(w http.ResponseWriter, status int, contentType string, body any) {
+	w.Header().Set("Content-Type", contentType)
+	w.WriteHeader(status)
+	// The status line is already sent; an encode error can only be a broken connection.
+	_ = json.NewEncoder(w).Encode(body)
+}

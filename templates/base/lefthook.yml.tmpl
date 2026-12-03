@@ -1,0 +1,12 @@
+# https://lefthook.dev - lint only the parts of the repo a commit touches.
+pre-commit:
+  parallel: true
+  jobs:
+    - name: contracts
+      glob: "packages/contracts/**/*"
+      run: task contracts:lint
+[[- range .Slots ]]
+    - name: [[ .Layer ]]
+      glob: "[[ .OutputDir ]]/**/*"
+      run: task [[ .Layer ]]:lint
+[[- end ]]

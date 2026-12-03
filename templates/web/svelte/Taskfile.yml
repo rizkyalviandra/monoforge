@@ -1,0 +1,12 @@
+# STUB (monoforge M2): the real web/svelte template has not landed yet.
+version: '3'
+
+tasks:
+  setup: &stub
+    cmds:
+      - cmd: echo "web/svelte is a stub template; nothing to do yet."
+        silent: true
+  dev: *stub
+  test: *stub
+  lint: *stub
+  build: *stub
