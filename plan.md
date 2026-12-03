@@ -6,15 +6,14 @@ Cara pakai: kerjakan milestone berurutan; tiap task punya pemilik agent sesuai `
 ---
 
 ## 📌 TODO user (jangan lupa)
-- [ ] **Taruh file AI agent untuk proyek hasil generate** ke `docs/ai-files/` dengan struktur ini:
+- [x] **Taruh file AI agent untuk proyek hasil generate** ke `docs/ai-files/` dengan struktur ini:
   ```
   docs/ai-files/
   ├── CLAUDE.md
   ├── AGENTS.md
   └── .claude/agents/*.md
   ```
-  Status 2026-12-03: `.claude/agents/` sudah dibuat (pm, qa-tdd, ui-ux-designer, frontend, backend, mobile, devsecops, ux-writer). **Sisa: `CLAUDE.md` dan `AGENTS.md`.**
-  Setelah itu kabari Claude. Selama file ini belum ada, task "AI agent files" di Milestone 2 tetap **blocked**. Milestone 0–1 tidak terpengaruh dan bisa jalan duluan.
+  Status 2026-12-03: **lengkap, dan sudah dipindah ke `templates/base/`** (`AGENTS.md.tmpl`, `CLAUDE.md.tmpl`, `.claude/agents/*.md.tmpl`). Folder `docs/ai-files/` sudah dihapus. `AGENTS.md` (sumber aturan, lintas tool), `CLAUDE.md` (import `@AGENTS.md` + cara kerja Claude Code), dan 8 agent (pm, qa-tdd, ui-ux-designer, frontend, backend, mobile, devsecops, ux-writer). Task "AI agent files" di Milestone 2 **tidak lagi blocked**.
 
 ---
 
@@ -102,6 +101,7 @@ Semua template wajib memakai lint ketat dan arsitektur sesuai praktik standar in
 |---|---|
 | Q35 | State management Flutter: **bloc** (flutter_bloc + bloc_test) |
 | Q36 | Lint/format JS/TS: **ESLint (flat config) + Prettier** di semua template JS/TS |
+| Q38 | AI files (2026-12-03): hanya agent untuk slot aktif yang di-generate (`backend`⇐api, `frontend`⇐web, `mobile`⇐mobile, `ui-ux-designer`⇐web atau mobile; `pm`, `ux-writer`, `qa-tdd`, `devsecops` selalu). Daftar Claude skills/plugin difilter per stack aktif (mis. plugin Flutter hanya untuk flutter, `vercel:react-best-practices` hanya react/next, `supabase`/`vercel:auth` hanya kalau tanpa api). Rujukan antar-agent ikut slot aktif. Mekanisme engine: `.tmpl` yang render kosong tidak ditulis |
 | Q37 | Slot api `dotnet` (2026-12-03): **ASP.NET Core Minimal APIs di .NET 10 LTS**, Central Package Management (`Directory.Packages.props`) untuk pin exact |
 
 ### File AI agent di proyek hasil generate (tambahan 2026-12-02)
@@ -133,8 +133,9 @@ Semua template wajib memakai lint ketat dan arsitektur sesuai praktik standar in
 - [ ] Sisa slot: `api/{rails,rust,ts,dotnet}`, `web/{next,vue,nuxt,svelte,sveltekit}`, `mobile/react-native` — **template-curator**
 - [ ] Setiap template slot memenuhi tabel "Standar lint & arsitektur" (config lint, struktur feature-based, contoh fitur) — **template-curator**
 - [ ] Root: `.editorconfig`, `lefthook.yml`, `.spectral.yaml` di contracts — **template-curator**
-- [ ] *(blocked: tunggu file dari user)* Masukkan `.claude/agents/`, `CLAUDE.md`, `AGENTS.md` ke `templates/base/ai/`, tentukan mana yang `.tmpl` — **template-curator**
-- [ ] Test: tiap kombinasi menghasilkan `CLAUDE.md`, `AGENTS.md`, `.claude/agents/` dan config lint slot aktif — **cross-platform-qa**
+- [x] Masukkan `.claude/agents/`, `CLAUDE.md`, `AGENTS.md` ke `templates/base/` sebagai `.tmpl`, kondisional per slot (Q38) — **template-curator**
+- [x] Test: tiap kombinasi menghasilkan `CLAUDE.md`, `AGENTS.md`, agent & skill slot aktif saja (`templates/embed_test.go`) — **cross-platform-qa**
+- [ ] Test: tiap kombinasi menghasilkan config lint slot aktif — **cross-platform-qa**
 - [ ] Test 125 kombinasi (struktur + tanpa placeholder) — **cross-platform-qa**
 - [ ] Renovate config — **release-devops**
 

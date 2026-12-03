@@ -180,6 +180,44 @@ func TestRenderContent(t *testing.T) {
 	}
 }
 
+// TestRenderSkipsBlankTemplates covers conditional files: a .tmpl that
+// renders to whitespace only is not written, so templates can opt out with
+// [[ if ... ]] around the whole file.
+func TestRenderSkipsBlankTemplates(t *testing.T) {
+	m := fakeTemplates()
+	m["base/web-only.md.tmpl"] = &fstest.MapFile{Data: []byte("[[ if .HasWeb ]]web agent[[ end ]]\n  \n")}
+	m["base/.gitkeep"] = &fstest.MapFile{Data: []byte("")}
+	tests := []struct {
+		name    string
+		cfg     domain.Config
+		wantWeb bool
+	}{
+		{"web active", domain.Config{Name: "my-app", Web: domain.WebVue}, true},
+		{"web inactive", domain.Config{Name: "my-app", API: domain.APIGo}, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			out := t.TempDir()
+			files, err := generator.New(m).Render(tt.cfg.WithDefaults(), out)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, statErr := os.Stat(filepath.Join(out, "web-only.md"))
+			if (statErr == nil) != tt.wantWeb {
+				t.Fatalf("web-only.md exists=%v, want %v", statErr == nil, tt.wantWeb)
+			}
+			listed := false
+			for _, f := range files {
+				listed = listed || f == "web-only.md"
+			}
+			if listed != tt.wantWeb {
+				t.Fatalf("web-only.md listed=%v, want %v", listed, tt.wantWeb)
+			}
+			mustExist(t, out, ".gitkeep") // empty non-template files are still copied
+		})
+	}
+}
+
 func TestRenderErrors(t *testing.T) {
 	cfg := domain.Config{Name: "my-app", API: domain.APIGo}.WithDefaults()
 	tests := []struct {

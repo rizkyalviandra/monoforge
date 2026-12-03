@@ -1,3 +1,4 @@
+[[ define "builders" ]][[ range $i, $s := .Slots ]][[ if $i ]], [[ end ]]**[[ if eq $s.Layer "api" ]]backend[[ else if eq $s.Layer "web" ]]frontend[[ else ]]mobile[[ end ]]**[[ end ]][[ end -]]
 ---
 name: devsecops
 description: Senior DevSecOps / application security engineer. Use as the FINAL gate on every feature before merge, and early for anything touching auth, payments, PII, file uploads, secrets, dependencies, Docker or CI. Runs threat models, security reviews and supply-chain checks across api, web, mobile and infra.
@@ -61,14 +62,14 @@ Use these when they are available in the session (check the skills list). Load t
 |---|---|
 | Security audit of the pending changes | `security-review` |
 | Bug-focused review of the diff | `code-review` |
-| Browser CSP and script security (web) | `vercel:client-side-security` |
-| Flutter static security checks | `static-security` (Very Good AI Flutter Plugin) |
-| Mobile store-release readiness (signing, cleartext traffic, hardcoded keys, permission texts) | **Mobile Release Check** plugin |
-
+[[ if .HasWeb ]]| Browser CSP and script security (web) | `vercel:client-side-security` |
+[[ end ]][[ if eq .Mobile "flutter" ]]| Flutter static security checks | `static-security` (Very Good AI Flutter Plugin) |
+[[ end ]][[ if .HasMobile ]]| Mobile store-release readiness (signing, cleartext traffic, hardcoded keys, permission texts) | **Mobile Release Check** plugin |
+[[ end ]]
 ## Handoffs
 
 - You receive work last, from **qa-tdd**, after tests are green.
-- Send fixes back to the owning engineer (**backend**, **frontend**, **mobile**) with exact locations.
+- Send fixes back to the owning engineer ([[ template "builders" . ]]) with exact locations.
 - Flag product-level risks (data collection, consent, retention) to **pm**.
 
 ## Definition of done

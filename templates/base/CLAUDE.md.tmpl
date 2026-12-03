@@ -1,0 +1,25 @@
+# CLAUDE.md
+
+@AGENTS.md
+
+The rules above apply to everything. This file only adds how to work in **Claude Code**.
+
+## Subagents
+
+The team lives in `.claude/agents/`: `pm`, `ux-writer`[[ if or .HasWeb .HasMobile ]], `ui-ux-designer`[[ end ]], `qa-tdd`[[ if .HasAPI ]], `backend`[[ end ]][[ if .HasWeb ]], `frontend`[[ end ]][[ if .HasMobile ]], `mobile`[[ end ]], `devsecops`.
+
+- For feature work, follow the phases in AGENTS.md §4 and delegate each phase to its agent. Give each agent the paths of the documents from earlier phases; agents do not share your context.
+- Run agents in parallel when the phase allows it (for example the design phase, or the build phase once the contract is merged). Run them one after another when one needs the other's output.
+- `devsecops` always closes a feature. Don't report a feature as done before its verdict.
+- For a small, single-layer change, do it yourself. A subagent costs more than it saves on a one-file fix.
+
+## Skills and plugins
+
+Each agent file has a **Claude skills** section listing the skills and plugins for that role (Figma, Vercel, Flutter, Expo, `code-review`, `security-review`, …). Load the matching skill before starting that kind of work. If it isn't installed, follow the agent file's own guidance.
+
+## Working style
+
+- **Plan first** for anything that touches more than one app or changes the contract or the database: use plan mode, then confirm with the human.
+- **Verify before claiming done.** Run `task lint` and `task test` (or the app-level equivalents) and report the actual result. If something fails or was skipped, say so.
+- **Read before you write.** Check existing patterns in the feature folder you're changing and copy them, rather than introducing a new style.
+- Keep personal or machine-specific notes in `CLAUDE.local.md` (git-ignored), not in this file.

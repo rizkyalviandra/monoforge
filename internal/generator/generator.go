@@ -163,6 +163,8 @@ func (g *Generator) Generate(cfg domain.Config) (res Result, err error) {
 
 // Render writes every output file for cfg (already defaulted) into the
 // existing directory dir and returns their slash-separated relative paths.
+// A *.tmpl file that renders to whitespace only is skipped, so a template can
+// make itself conditional by wrapping its whole body in [[ if ... ]].
 func (g *Generator) Render(cfg domain.Config, dir string) ([]string, error) {
 	data := NewData(cfg)
 	seen := map[string]string{}
@@ -184,6 +186,9 @@ func (g *Generator) Render(cfg domain.Config, dir string) ([]string, error) {
 				rel = strings.TrimSuffix(rel, tmplSuffix)
 				if content, err = render(p, content, data); err != nil {
 					return err
+				}
+				if len(bytes.TrimSpace(content)) == 0 {
+					return nil // conditional template opted out
 				}
 			}
 			if prev, dup := seen[rel]; dup {

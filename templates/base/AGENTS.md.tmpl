@@ -1,0 +1,82 @@
+# AGENTS.md
+
+Instructions for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) working in this repository. This file is the single source of truth for how we build. Tool-specific files (like `CLAUDE.md`) only add to it.
+
+## 1. Repository layout
+
+This is a polyglot monorepo with **at most one app per layer**. Only work in the apps listed below; adding a new layer is a product decision.
+
+```
+[[ if .HasAPI ]]apps/api/            backend ([[ .API ]])
+[[ end ]][[ if .HasWeb ]]apps/web/            web ([[ .Web ]])
+[[ end ]][[ if .HasMobile ]]apps/mobile/         mobile ([[ .Mobile ]])
+[[ end ]]packages/contracts/  OpenAPI 3.1 contract (openapi.yaml): the API source of truth
+[[ if .Infra ]]infra/               local Postgres + Redis (docker-compose.yml)
+[[ end ]]docs/                product, design, content, QA and security documents
+Taskfile.yml         root task runner; includes each app's Taskfile
+```
+
+Follow each app's ecosystem conventions; its manifest (`go.mod`, `Gemfile`, `Cargo.toml`, `package.json`, `*.csproj`, `pubspec.yaml`) is the source of truth for versions.
+
+## 2. Commands
+
+Everything goes through [Task](https://taskfile.dev). Run `task --list` to see what this project defines.
+
+| Goal | Command |
+|---|---|
+| First-time setup | `task setup` |
+[[ if .Infra ]]| Start local services | `docker compose -f infra/docker-compose.yml up -d` |
+[[ end ]]| Run everything in dev mode | `task dev` |
+| Test / lint / build everything | `task test` · `task lint` · `task build` |
+| One app only | run the same task inside `apps/<layer>` |
+
+Copy `.env.example` to `.env` for local config. JavaScript/TypeScript apps share one **pnpm** workspace; do not use npm or yarn.
+
+## 3. Rules that always apply
+
+1. **Contract first.** Any API change starts in `packages/contracts/openapi.yaml`, gets linted (Spectral) and reviewed, and only then is implemented. Web and mobile use **generated** clients and types. Never hand-write API types and never edit generated files.
+2. **Tests first.** Write a failing test for the behaviour, make it pass, then refactor. Every bug fix starts with a test that reproduces it.
+3. **Zero warnings.** `task lint` must pass with no warnings. Do not disable a lint rule, analyzer or check to get green; fix the cause, or explain the exception in a comment and in the PR.
+4. **Feature-based structure.** Code is grouped by feature, with clear layers inside it (see each app's README). Features do not reach into each other's internals; shared code lives in a `shared`/`platform` module.
+5. **No secrets in the repo.** Not in code, tests, fixtures, logs or commit messages. `.env` is git-ignored; `.env.example` lists variable names only.
+6. **Reversible database changes.** Every schema change is a checked-in migration. Breaking changes use expand → migrate → contract.
+7. **Accessible and translatable UI.** WCAG 2.2 AA. All user-facing text uses i18n keys; no hard-coded strings in components.
+8. **Pinned dependencies.** Exact versions plus committed lockfiles. Add a dependency only when the standard library or an existing dependency can't do the job, and say why in the PR.
+9. **Stay in scope.** Change only what the task needs. Note unrelated problems for later instead of fixing them in the same change.
+
+## 4. How a feature moves through the team
+
+The roles below exist as agent definitions in `.claude/agents/`. Other tools can read the same files as role briefs.
+
+| Phase | Role(s) | Output |
+|---|---|---|
+| 1. Define | `pm` | `docs/product/<feature>.md`: problem, metrics, non-goals, numbered acceptance criteria (AC-n) |
+[[ if or .HasWeb .HasMobile ]]| 2. Design (parallel) | `ui-ux-designer`, `ux-writer` | `docs/design/<feature>.md` (flows, every screen state, tokens); string table with i18n keys |[[ else ]]| 2. Copy | `ux-writer` | User-facing API error messages and emails, with i18n keys |[[ end ]]
+| 3. Test plan | `qa-tdd` | AC → test map and failing tests |
+[[ if .HasAPI ]]| 4. Contract | `backend` | `openapi.yaml` change, reviewed by the client owners |[[ else ]]| 4. Contract | — | `openapi.yaml` change for the external API this project consumes |[[ end ]]
+| 5. Build | [[ range $i, $s := .Slots ]][[ if $i ]], [[ end ]]`[[ if eq $s.Layer "api" ]]backend[[ else if eq $s.Layer "web" ]]frontend[[ else ]]mobile[[ end ]]`[[ end ]] | Implementation that makes the tests pass |
+| 6. Verify | `qa-tdd` | Full `task test` + `task lint` green, edge cases covered |
+| 7. Security gate | `devsecops` | Security review with a PASS / PASS WITH FIXES / BLOCK verdict |
+
+Small changes (copy fixes, a one-file bug fix) can skip phases 1–2, but never 3, 6 or 7.
+
+## 5. Definition of done
+
+- [ ] Every acceptance criterion has a passing test.
+- [ ] `task lint`, `task test` and `task build` pass with zero warnings.
+- [ ] Contract, generated clients and implementation agree.
+- [ ] Every UI state (loading, empty, error, offline) is implemented, with i18n keys and accessible names.
+- [ ] Migrations are reversible; no secrets in the diff.
+- [ ] Security review verdict is PASS or PASS WITH FIXES (fixes done).
+- [ ] Docs in `docs/` are updated when behaviour changes.
+
+## 6. Git
+
+- Conventional Commits: `feat(api): add invoice cursor pagination`, `fix(web): …`, `docs: …`.
+- Small, focused pull requests (aim for under 400 changed lines, excluding generated code).
+- Do not commit, push, merge or force-push unless the human asks you to.
+- Never rewrite published history on `main`.
+
+## 7. When you are unsure
+
+Ask one clear question instead of guessing on anything hard to undo: data model, public API shape, deleting data, new dependencies, or security-relevant behaviour. For everything else, choose the conventional option, state it, and continue.

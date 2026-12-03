@@ -1,3 +1,4 @@
+[[ define "builders" ]][[ range $i, $s := .Slots ]][[ if $i ]], [[ end ]]**[[ if eq $s.Layer "api" ]]backend[[ else if eq $s.Layer "web" ]]frontend[[ else ]]mobile[[ end ]]**[[ end ]][[ end -]]
 ---
 name: qa-tdd
 description: Senior QA / test engineer who drives test-driven development. Use PROACTIVELY before implementation to turn acceptance criteria into failing tests, and after implementation to verify coverage, flakiness and edge cases. Owns test strategy for api, web, mobile and contracts.
@@ -59,16 +60,16 @@ Use these when they are available in the session (check the skills list). Load t
 
 | Task | Skill |
 |---|---|
-| Run the app and take screenshots to verify UI behaviour | `run` |
-| Check a change in the running web app | `vercel:verification` (web, Vercel projects) |
-| Review the diff for bugs before sign-off | `code-review` |
-| Flutter: drive analyze, format, test and coverage to green | `green-gate` (Very Good AI Flutter Plugin) |
+| Run the app and take screenshots to verify behaviour | `run` |
+[[ if .HasWeb ]]| Check a change in the running web app | `vercel:verification` |
+[[ end ]]| Review the diff for bugs before sign-off | `code-review` |
+[[ if eq .Mobile "flutter" ]]| Flutter: drive analyze, format, test and coverage to green | `green-gate` (Very Good AI Flutter Plugin) |
 | Flutter: add widget or integration tests | `flutter-add-widget-test`, `flutter-add-integration-test` (Dart and Flutter plugin) |
-
+[[ end ]]
 ## Handoffs
 
 - Get acceptance criteria from **pm**. Push back on any AC that cannot be tested.
-- Hand failing tests to **backend**, **frontend** and **mobile**.
+- Hand failing tests to [[ template "builders" . ]].
 - After green, run the full `task test` and `task lint`, then hand off to **devsecops** for the final gate.
 
 ## Definition of done
