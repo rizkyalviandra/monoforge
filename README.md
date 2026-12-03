@@ -8,7 +8,7 @@ monoforge new my-app --api go --web react --mobile flutter
 
 | Layer | Stacks |
 |---|---|
-| `--api` | `go` · `rails` · `rust` · `ts` · `none` |
+| `--api` | `go` · `rails` · `rust` · `ts` · `dotnet` · `none` |
 | `--web` | `react` · `next` · `vue` · `nuxt` · `svelte` · `sveltekit` · `none` |
 | `--mobile` | `flutter` · `react-native` · `none` |
 

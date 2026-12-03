@@ -21,7 +21,7 @@ Berbeda dengan template statis yang membundel semua kemungkinan stack sekaligus 
 ## 3. Target Pengguna & Persona
 
 1. **Solo Engineer / Indie Builder:** Membutuhkan _scaffolding_ cepat yang terstruktur rapi untuk proyek personal, produk komersial, atau aplikasi klien dengan pola 1 slot per layer.
-2. **Fullstack / Polyglot Developer:** Sering berpindah antar ekosistem (Go, Rails, Rust, TypeScript, React, Vue, Svelte, Flutter, React Native) dan ingin menjaga konvensi folder serta perintah di root tetap seragam.
+2. **Fullstack / Polyglot Developer:** Sering berpindah antar ekosistem (Go, Rails, Rust, .NET, TypeScript, React, Vue, Svelte, Flutter, React Native) dan ingin menjaga konvensi folder serta perintah di root tetap seragam.
 3. **Tim Engineering / Kreator Template:** Ingin mendistribusikan standar struktur monorepo yang konsisten kepada anggota tim atau komunitas lewat satu binary lintas OS.
 
 ---
@@ -33,10 +33,10 @@ Berbeda dengan template statis yang membundel semua kemungkinan stack sekaligus 
 Setiap proyek hasil generasi menyediakan satu slot aktif per layer:
 
 - **Slot Mobile (`apps/mobile`):** `flutter` | `react-native` (Expo) | `none`
-- **Slot API (`apps/api`):** `go` (chi) | `rails` (`--api`) | `rust` (Axum) | `ts` (NestJS) | `none`
+- **Slot API (`apps/api`):** `go` (chi) | `rails` (`--api`) | `rust` (Axum) | `ts` (NestJS) | `dotnet` (ASP.NET Core) | `none`
 - **Slot Web (`apps/web`):** `react` | `next` | `vue` | `nuxt` | `svelte` | `sveltekit` | `none`
 
-Minimal satu slot harus aktif (semua `none` ditolak). Total kombinasi valid: 3 × 5 × 7 − 1 = **104**.
+Minimal satu slot harus aktif (semua `none` ditolak). Total kombinasi valid: 3 × 6 × 7 − 1 = **125**.
 
 ### 4.2 Komponen Dasar yang Di-generate
 

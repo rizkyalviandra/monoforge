@@ -13,6 +13,7 @@ Cara pakai: kerjakan milestone berurutan; tiap task punya pemilik agent sesuai `
   ├── AGENTS.md
   └── .claude/agents/*.md
   ```
+  Status 2026-12-03: `.claude/agents/` sudah dibuat (pm, qa-tdd, ui-ux-designer, frontend, backend, mobile, devsecops, ux-writer). **Sisa: `CLAUDE.md` dan `AGENTS.md`.**
   Setelah itu kabari Claude. Selama file ini belum ada, task "AI agent files" di Milestone 2 tetap **blocked**. Milestone 0–1 tidak terpengaruh dan bisa jalan duluan.
 
 ---
@@ -37,11 +38,11 @@ Cara pakai: kerjakan milestone berurutan; tiap task punya pemilik agent sesuai `
 | Layer | Nilai | Catatan |
 |---|---|---|
 | mobile | `flutter` \| `react-native` \| `none` | RN = **Expo** (Q20). Flutter = hanya `lib/`, `test/`, `pubspec.yaml`, `analysis_options.yaml`; task `setup` menjalankan `flutter create . --platforms=android,ios` (Q21) |
-| api | `go` \| `rails` \| `rust` \| `ts` \| `none` | go = **chi** (Q14), rails = **`--api` only** (Q16), rust = **Axum** (Q15), ts = **NestJS** (Q12) |
+| api | `go` \| `rails` \| `rust` \| `ts` \| `dotnet` \| `none` | go = **chi** (Q14), rails = **`--api` only** (Q16), rust = **Axum** (Q15), ts = **NestJS** (Q12), dotnet = **ASP.NET Core Minimal APIs, .NET 10 LTS** (Q37) |
 | web | `react` \| `next` \| `vue` \| `nuxt` \| `svelte` \| `sveltekit` \| `none` | SPA (Vite) + meta-framework, arsitektur & task seragam (Q11, Q13) |
 
 - **Q4**: semua slot `none` → **ditolak** (minimal 1 slot aktif).
-- Total kombinasi valid: 3 × 5 × 7 − 1 = **104**. Total template slot: **12**.
+- Total kombinasi valid: 3 × 6 × 7 − 1 = **125**. Total template slot: **13**.
 
 ### Komponen yang di-generate
 | # | Keputusan |
@@ -73,7 +74,7 @@ Cara pakai: kerjakan milestone berurutan; tiap task punya pemilik agent sesuai `
 ### QA & rilis
 | # | Keputusan |
 |---|---|
-| Q26 | `go test`: generate **ke-104 kombinasi** ke `t.TempDir()`, cek struktur + tidak ada placeholder. CI matrix terpisah: build/test nyata **per template slot (12 job)** |
+| Q26 | `go test`: generate **ke-125 kombinasi** ke `t.TempDir()`, cek struktur + tidak ada placeholder. CI matrix terpisah: build/test nyata **per template slot (13 job)** |
 | Q28/Q29 | goreleaser → **GitHub Releases** sebagai backend; distribusi via **Homebrew tap** (`rizkyalviandra/homebrew-tap`) + **Scoop bucket** (`rizkyalviandra/scoop-bucket`) |
 | Target | `darwin/amd64`, `darwin/arm64`, `linux/amd64`, `linux/arm64`, `windows/amd64` |
 
@@ -88,6 +89,7 @@ Semua template wajib memakai lint ketat dan arsitektur sesuai praktik standar in
 | api/go (chi) | golangci-lint v2 (staticcheck, revive, gosec, errcheck, gocritic, errorlint, ...), gofumpt + goimports | Hexagonal: `cmd/api`, `internal/{domain,service,transport/http,repository}`, `internal/platform/{config,log}`, mengikuti Uber Go Style Guide | `go test -race`, table-driven |
 | api/rails (`--api`) | RuboCop + rubocop-rails/-rspec/-performance, Brakeman | Controller tipis, `app/services` (service objects), serializers, mengikuti Shopify-style conventions | RSpec + FactoryBot |
 | api/rust (Axum) | `clippy -D warnings` (+pedantic), rustfmt, cargo-deny | `routes/handlers → services → domain → repository`, error dengan `thiserror` | `cargo test` + integration test di `tests/` |
+| api/dotnet (ASP.NET Core) | .NET analyzers `AnalysisLevel=latest-recommended`, `TreatWarningsAsErrors`, `Nullable=enable`, `EnforceCodeStyleInBuild`, `dotnet format --verify-no-changes`, `.editorconfig` | Clean Architecture: `src/{Api,Application,Domain,Infrastructure}`, endpoint Minimal API per fitur, EF Core + Npgsql, mengikuti Microsoft eShop reference | xUnit + `WebApplicationFactory` integration test, Testcontainers Postgres |
 | api/ts (NestJS) | ESLint flat + typescript-eslint `strictTypeChecked`, Prettier, TS `strict` | Modul per fitur, DTO + class-validator, pemisahan domain/application/infrastructure | Jest + e2e supertest |
 | web/react, vue, svelte (Vite) | ESLint flat + typescript-eslint strict + plugin framework (react-hooks, jsx-a11y / eslint-plugin-vue / eslint-plugin-svelte), Prettier | `src/{app,features/<fitur>,shared}` (pola Bulletproof React, diterapkan setara di Vue/Svelte) | Vitest + Testing Library, Playwright |
 | web/next, nuxt, sveltekit | Sama seperti baris di atas + config resmi framework (`next/core-web-vitals`, `@nuxt/eslint`, svelte-check) | Routing tipis, logika di `features/` dan `shared/` | Vitest + Playwright |
@@ -100,6 +102,7 @@ Semua template wajib memakai lint ketat dan arsitektur sesuai praktik standar in
 |---|---|
 | Q35 | State management Flutter: **bloc** (flutter_bloc + bloc_test) |
 | Q36 | Lint/format JS/TS: **ESLint (flat config) + Prettier** di semua template JS/TS |
+| Q37 | Slot api `dotnet` (2026-12-03): **ASP.NET Core Minimal APIs di .NET 10 LTS**, Central Package Management (`Directory.Packages.props`) untuk pin exact |
 
 ### File AI agent di proyek hasil generate (tambahan 2026-12-02)
 - Proyek hasil generate **wajib** punya `.claude/agents/*.md`, `CLAUDE.md`, dan `AGENTS.md` di root.
@@ -127,12 +130,12 @@ Semua template wajib memakai lint ketat dan arsitektur sesuai praktik standar in
 - [ ] `templates/contracts`: `openapi.yaml` + Taskfile gen kondisional per konsumen — **template-curator**
 - [ ] `templates/infra`: docker-compose Postgres + Redis — **template-curator**
 - [ ] Minimal satu per layer dulu: `api/go`, `web/react`, `mobile/flutter` — **template-curator**
-- [ ] Sisa slot: `api/{rails,rust,ts}`, `web/{next,vue,nuxt,svelte,sveltekit}`, `mobile/react-native` — **template-curator**
+- [ ] Sisa slot: `api/{rails,rust,ts,dotnet}`, `web/{next,vue,nuxt,svelte,sveltekit}`, `mobile/react-native` — **template-curator**
 - [ ] Setiap template slot memenuhi tabel "Standar lint & arsitektur" (config lint, struktur feature-based, contoh fitur) — **template-curator**
 - [ ] Root: `.editorconfig`, `lefthook.yml`, `.spectral.yaml` di contracts — **template-curator**
 - [ ] *(blocked: tunggu file dari user)* Masukkan `.claude/agents/`, `CLAUDE.md`, `AGENTS.md` ke `templates/base/ai/`, tentukan mana yang `.tmpl` — **template-curator**
 - [ ] Test: tiap kombinasi menghasilkan `CLAUDE.md`, `AGENTS.md`, `.claude/agents/` dan config lint slot aktif — **cross-platform-qa**
-- [ ] Test 104 kombinasi (struktur + tanpa placeholder) — **cross-platform-qa**
+- [ ] Test 125 kombinasi (struktur + tanpa placeholder) — **cross-platform-qa**
 - [ ] Renovate config — **release-devops**
 
 ### Milestone 3 — CLI & Interactive Prompt (~1–2 hari)
@@ -145,7 +148,7 @@ Semua template wajib memakai lint ketat dan arsitektur sesuai praktik standar in
 ### Milestone 4 — Multi-OS Build & Release (~1 hari)
 - [ ] `.goreleaser.yml` 5 target + brew tap + scoop bucket — **release-devops**
 - [ ] CI: `go test`/`go vet`/`golangci-lint` di Linux/macOS/Windows — **release-devops**
-- [ ] CI matrix 12 job build nyata per template slot, masing-masing menjalankan `task lint test build` dengan nol warning — **release-devops**
+- [ ] CI matrix 13 job build nyata per template slot, masing-masing menjalankan `task lint test build` dengan nol warning — **release-devops**
 - [ ] Smoke test binary hasil rilis tiap OS — **release-devops** + **cross-platform-qa**
 
 ### Definition of Done (tiap task)

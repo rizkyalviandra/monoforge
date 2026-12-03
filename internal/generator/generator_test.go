@@ -108,13 +108,13 @@ func TestFuncs(t *testing.T) {
 	}
 }
 
-// TestRenderAllCombinations generates every valid slot combination (104)
+// TestRenderAllCombinations generates every valid slot combination (125)
 // and checks structure plus absence of leftover placeholders.
 func TestRenderAllCombinations(t *testing.T) {
 	g := generator.New(fakeTemplates())
 	combos := domain.AllCombinations("my-app")
-	if len(combos) != 104 {
-		t.Fatalf("expected 104 combinations, got %d", len(combos))
+	if len(combos) != 125 {
+		t.Fatalf("expected 125 combinations, got %d", len(combos))
 	}
 	for _, cfg := range combos {
 		cfg := cfg.WithDefaults()

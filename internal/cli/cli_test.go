@@ -96,7 +96,7 @@ func TestRunNonInteractive(t *testing.T) {
 			name:     "invalid slot",
 			args:     func(d string) []string { return []string{"new", "my-app", "--dir", d, "--api", "php"} },
 			wantCode: ExitError,
-			wantErr:  []string{`--api "php"`, "go, rails, rust, ts, none"},
+			wantErr:  []string{`--api "php"`, "go, rails, rust, ts, dotnet, none"},
 		},
 		{
 			name:     "no active slot",

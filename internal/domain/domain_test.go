@@ -195,7 +195,7 @@ func TestHas(t *testing.T) {
 }
 
 func TestStacksAndCombinations(t *testing.T) {
-	counts := map[domain.Layer]int{domain.LayerMobile: 3, domain.LayerAPI: 5, domain.LayerWeb: 7}
+	counts := map[domain.Layer]int{domain.LayerMobile: 3, domain.LayerAPI: 6, domain.LayerWeb: 7}
 	for layer, want := range counts {
 		if got := len(domain.Stacks(layer)); got != want {
 			t.Errorf("Stacks(%s) = %d, want %d", layer, got, want)
@@ -206,8 +206,8 @@ func TestStacksAndCombinations(t *testing.T) {
 	}
 
 	combos := domain.AllCombinations("app")
-	if len(combos) != 104 {
-		t.Fatalf("AllCombinations = %d, want 104", len(combos))
+	if len(combos) != 125 {
+		t.Fatalf("AllCombinations = %d, want 125", len(combos))
 	}
 	seen := map[[3]domain.Stack]bool{}
 	for _, c := range combos {

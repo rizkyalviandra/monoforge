@@ -31,11 +31,12 @@ const None Stack = "none"
 
 // API stacks.
 const (
-	APIGo    Stack = "go"
-	APIRails Stack = "rails"
-	APIRust  Stack = "rust"
-	APITS    Stack = "ts"
-	APINone        = None
+	APIGo     Stack = "go"
+	APIRails  Stack = "rails"
+	APIRust   Stack = "rust"
+	APITS     Stack = "ts"
+	APIDotnet Stack = "dotnet"
+	APINone         = None
 )
 
 // Web stacks.
@@ -65,7 +66,7 @@ var (
 )
 
 var stacks = map[Layer][]Stack{
-	LayerAPI:    {APIGo, APIRails, APIRust, APITS, None},
+	LayerAPI:    {APIGo, APIRails, APIRust, APITS, APIDotnet, None},
 	LayerWeb:    {WebReact, WebNext, WebVue, WebNuxt, WebSvelte, WebSvelteKit, None},
 	LayerMobile: {MobileFlutter, MobileReactNative, None},
 }
@@ -178,7 +179,7 @@ func (c Config) stack(l Layer) Stack {
 }
 
 // AllCombinations returns every valid slot combination for the given project
-// name (104 in v1). Intended for exhaustive tests.
+// name (125 in v1). Intended for exhaustive tests.
 func AllCombinations(name string) []Config {
 	var out []Config
 	for _, a := range stacks[LayerAPI] {
