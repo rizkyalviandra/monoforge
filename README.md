@@ -14,13 +14,14 @@ monoforge new my-app --api go --web react --mobile flutter
 
 Run `monoforge new` without flags in a terminal for an interactive prompt, or `monoforge new --help` for all flags.
 
-> **Status:** pre-release. The CLI works. Base, contracts, infra, the `go`, `ts`, `rust` and `rails` APIs and all six web templates are complete; both mobile templates are complete; `dotnet` is a stub.
+> **Status:** pre-release. The CLI works. Base, contracts, infra, all five API templates, all six web templates and both mobile templates are complete.
 
 ## Maintaining templates
 
 Template dependencies are exact pins, kept current by [Renovate](renovate.json): one weekly PR per ecosystem for minor and patch updates, separate PRs for majors.
 
 - Renovate updates `Cargo.lock` and `Gemfile.lock` itself. It cannot run `go` or `flutter` on `go.mod.tmpl` and `pubspec.yaml.tmpl`, so on those PRs render a project (`monoforge new tmp --api go --mobile flutter --yes`), run `go mod tidy` in `apps/api` and `flutter pub get` in `apps/mobile`, and copy `go.sum` and `pubspec.lock` back into `templates/`.
+- NuGet versions for `api/dotnet` live in `Directory.Packages.props` and stay on the .NET 10 major; the SDK in `global.json` moves by hand.
 - Versions pinned by Expo SDK are not updated one by one: bump `expo`, run `npx expo install --fix` in a rendered project and copy the versions back.
 
 ## License

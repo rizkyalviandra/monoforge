@@ -96,7 +96,7 @@
       "rangeStrategy": "update-lockfile"
     },
     {
-      "description": "Language toolchain versions (Ruby, Go directive, Dart and Flutter SDK) move by hand with the toolchain.",
+      "description": "Language toolchain versions (Ruby, Go directive, Dart and Flutter SDK, .NET SDK) move by hand with the toolchain.",
       "matchFileNames": [
         "templates/**"
       ],
@@ -104,7 +104,8 @@
         "ruby",
         "go",
         "dart",
-        "flutter"
+        "flutter",
+        "dotnet-sdk"
       ],
       "enabled": false
     },
@@ -132,6 +133,19 @@
         "@eslint/js"
       ],
       "allowedVersions": "<10"
+    },
+    {
+      "description": "api/dotnet targets .NET 10 LTS (plan Q37): ASP.NET Core and Microsoft.Extensions packages must stay on the runtime's major.",
+      "matchFileNames": [
+        "templates/api/dotnet/**"
+      ],
+      "matchPackageNames": [
+        "Microsoft.AspNetCore.**",
+        "Microsoft.Extensions.**",
+        "Microsoft.EntityFrameworkCore.**",
+        "Npgsql.EntityFrameworkCore.PostgreSQL"
+      ],
+      "allowedVersions": "<11"
     },
     {
       "description": "very_good_analysis 11.1 needs Dart 3.14; the template targets Flutter 3.47 / Dart 3.13. Raise with the Flutter SDK.",

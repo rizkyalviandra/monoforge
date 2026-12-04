@@ -1,12 +1,34 @@
-# STUB (monoforge M2): the real api/dotnet template has not landed yet.
+# https://taskfile.dev
 version: '3'
 
 tasks:
-  setup: &stub
+  setup:
+    desc: Restore NuGet packages
     cmds:
-      - cmd: echo "api/dotnet is a stub template; nothing to do yet."
-        silent: true
-  dev: *stub
-  test: *stub
-  lint: *stub
-  build: *stub
+      - dotnet restore
+
+  dev:
+    desc: Run the API with hot reload
+    cmds:
+      - dotnet watch --project src/Api --no-launch-profile
+
+  test:
+    desc: Run unit and integration tests
+    cmds:
+      - dotnet test
+
+  lint:
+    desc: Build with analyzers (warnings are errors) and check formatting
+    cmds:
+      - dotnet build --no-incremental
+      - dotnet format --verify-no-changes --no-restore
+
+  build:
+    desc: Publish a Release build into bin/api/
+    cmds:
+      - dotnet publish src/Api -c Release -o bin/api
+
+  audit:
+    desc: List NuGet packages with known vulnerabilities (including transitive)
+    cmds:
+      - dotnet list package --vulnerable --include-transitive

@@ -158,13 +158,13 @@ func TestNoLeftoverDelimiters(t *testing.T) {
 }
 
 // lintConfigs lists the lint and format config files each stack ships in its
-// app directory. dotnet is still a stub with no config.
+// app directory.
 var lintConfigs = map[domain.Stack][]string{
 	domain.APIGo:             {".golangci.yml"},
 	domain.APIRails:          {".rubocop.yml"},
 	domain.APIRust:           {"rustfmt.toml", "deny.toml"},
 	domain.APITS:             {"eslint.config.mjs", ".prettierrc.json", "tsconfig.json"},
-	domain.APIDotnet:         nil,
+	domain.APIDotnet:         {".editorconfig", "Directory.Build.props", "global.json"},
 	domain.WebReact:          {"eslint.config.js", ".prettierrc.json", "tsconfig.json"},
 	domain.WebNext:           {"eslint.config.js", ".prettierrc.json", "tsconfig.json"},
 	domain.WebVue:            {"eslint.config.js", ".prettierrc.json", "tsconfig.json"},

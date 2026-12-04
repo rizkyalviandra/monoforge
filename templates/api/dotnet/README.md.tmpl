@@ -1,3 +1,35 @@
-# [[ .Name ]] / api (dotnet)
+# [[ .Name ]] API (.NET)
 
-> STUB (Milestone 3): real template lands in Milestone 2.
+.NET 10 LTS · ASP.NET Core Minimal APIs · JSON console logs · RFC 9457 problem details
+
+```
+src/Api/                 HTTP transport: Program.cs (thin), Features/<feature>/ endpoints, Platform/ (config, request id, problems)
+src/Application/         use cases and ports (interfaces)
+src/Domain/              types and rules, no framework code
+src/Infrastructure/      adapters for Application ports (database, cache, external APIs)
+tests/Api.Tests/         xUnit unit tests and WebApplicationFactory integration tests
+```
+
+Dependencies point inward: `Api → Application → Domain`; `Infrastructure` implements Application ports. The HTTP API must match `packages/contracts/openapi.yaml`.
+
+| Variable    | Default | Meaning                          |
+| ----------- | ------- | -------------------------------- |
+| `API_PORT`  | `8080`  | HTTP port                        |
+| `LOG_LEVEL` | `info`  | `debug`, `info`, `warn`, `error` |
+
+| Task (from the repo root) | Does                                                                 |
+| ------------------------- | -------------------------------------------------------------------- |
+| `task api:dev`            | `dotnet watch` (hot reload)                                          |
+| `task api:test`           | Unit and integration tests                                           |
+| `task api:lint`           | Build with analyzers (warnings are errors) and `dotnet format` check |
+| `task api:build`          | Release publish into `bin/api/`                                      |
+| `task api:audit`          | NuGet packages with known vulnerabilities                            |
+
+Requires the .NET 10 SDK (10.0.404 or a later 10.0 feature band, pinned in `global.json`); every NuGet version is pinned in `Directory.Packages.props` (Central Package Management). Compiler and analyzer settings live in `Directory.Build.props` and `.editorconfig`.
+
+## Adding Postgres (EF Core)
+
+1. Add `<PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="…" />` to `Directory.Packages.props` and a `<PackageReference>` to `src/Infrastructure/Infrastructure.csproj`.
+2. Put the `DbContext` and repositories in `src/Infrastructure`, behind interfaces declared in `src/Application`.
+3. Read `DATABASE_URL` from `.env` (see `infra/docker-compose.yml`) and register the context in `Program.cs`.
+4. For integration tests against a real database, add `Testcontainers.PostgreSql` to the test project.

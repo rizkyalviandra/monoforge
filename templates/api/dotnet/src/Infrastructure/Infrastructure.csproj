@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Adapters for Application ports: databases, caches, external APIs.
+    For Postgres, add Npgsql.EntityFrameworkCore.PostgreSQL to Directory.Packages.props
+    and a PackageReference here (see README).
+  -->
+  <ItemGroup>
+    <ProjectReference Include="../Application/Application.csproj" />
+  </ItemGroup>
+</Project>
