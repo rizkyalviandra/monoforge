@@ -156,3 +156,84 @@ func TestNoLeftoverDelimiters(t *testing.T) {
 		})
 	}
 }
+
+// lintConfigs lists the lint and format config files each stack ships in its
+// app directory. dotnet is still a stub with no config.
+var lintConfigs = map[domain.Stack][]string{
+	domain.APIGo:             {".golangci.yml"},
+	domain.APIRails:          {".rubocop.yml"},
+	domain.APIRust:           {"rustfmt.toml", "deny.toml"},
+	domain.APITS:             {"eslint.config.mjs", ".prettierrc.json", "tsconfig.json"},
+	domain.APIDotnet:         nil,
+	domain.WebReact:          {"eslint.config.js", ".prettierrc.json", "tsconfig.json"},
+	domain.WebNext:           {"eslint.config.js", ".prettierrc.json", "tsconfig.json"},
+	domain.WebVue:            {"eslint.config.js", ".prettierrc.json", "tsconfig.json"},
+	domain.WebNuxt:           {"eslint.config.js", ".prettierrc.json", "tsconfig.json"},
+	domain.WebSvelte:         {"eslint.config.js", ".prettierrc.json", "tsconfig.json"},
+	domain.WebSvelteKit:      {"eslint.config.js", ".prettierrc.json", "tsconfig.json"},
+	domain.MobileFlutter:     {"analysis_options.yaml"},
+	domain.MobileReactNative: {"eslint.config.js", ".prettierrc.json", "tsconfig.json"},
+}
+
+// TestLintConfigsFollowActiveSlots renders every combination and checks that
+// each active slot gets exactly its own stack's lint configs, inactive slots
+// get no app directory, and the root Taskfile and lefthook only lint active
+// layers.
+func TestLintConfigsFollowActiveSlots(t *testing.T) {
+	known := map[string]bool{}
+	for _, files := range lintConfigs {
+		for _, f := range files {
+			known[f] = true
+		}
+	}
+	g := generator.New(templates.FS)
+	for _, cfg := range domain.AllCombinations("my-app") {
+		cfg := cfg.WithDefaults()
+		t.Run(string(cfg.API)+"_"+string(cfg.Web)+"_"+string(cfg.Mobile), func(t *testing.T) {
+			t.Parallel()
+			out := t.TempDir()
+			if _, err := g.Render(cfg, out); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := os.Stat(filepath.Join(out, "packages", "contracts", ".spectral.yaml")); err != nil {
+				t.Errorf("contracts lint config: %v", err)
+			}
+			taskfile := read(t, filepath.Join(out, "Taskfile.yml"))
+			lefthook := read(t, filepath.Join(out, "lefthook.yml"))
+			stacks := map[domain.Layer]domain.Stack{
+				domain.LayerAPI: cfg.API, domain.LayerWeb: cfg.Web, domain.LayerMobile: cfg.Mobile,
+			}
+			for _, l := range domain.Layers() {
+				slot := domain.Slot{Layer: l, Stack: stacks[l]}
+				dir := filepath.Join(out, filepath.FromSlash(slot.OutputDir()))
+				lintTask := "task: " + string(l) + ":lint"
+				hookRun := "run: task " + string(l) + ":lint"
+				if !cfg.Has(l) {
+					if _, err := os.Stat(dir); !errors.Is(err, fs.ErrNotExist) {
+						t.Errorf("inactive %s: %s exists (err=%v)", l, slot.OutputDir(), err)
+					}
+					if strings.Contains(taskfile, lintTask) || strings.Contains(lefthook, hookRun) {
+						t.Errorf("inactive %s is still linted by Taskfile.yml or lefthook.yml", l)
+					}
+					continue
+				}
+				if !strings.Contains(taskfile, lintTask) {
+					t.Errorf("Taskfile.yml lint does not run %s", lintTask)
+				}
+				if !strings.Contains(lefthook, hookRun) || !strings.Contains(lefthook, `glob: "`+slot.OutputDir()+`/**/*"`) {
+					t.Errorf("lefthook.yml has no %s job for %s", l, slot.OutputDir())
+				}
+				want := map[string]bool{}
+				for _, f := range lintConfigs[slot.Stack] {
+					want[f] = true
+				}
+				for f := range known {
+					_, err := os.Stat(filepath.Join(dir, f))
+					if got := err == nil; got != want[f] {
+						t.Errorf("%s/%s: present=%v, want %v", slot.OutputDir(), f, got, want[f])
+					}
+				}
+			}
+		})
+	}
+}

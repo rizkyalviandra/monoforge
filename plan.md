@@ -103,6 +103,7 @@ Semua template wajib memakai lint ketat dan arsitektur sesuai praktik standar in
 | Q36 | Lint/format JS/TS: **ESLint (flat config) + Prettier** di semua template JS/TS |
 | Q38 | AI files (2026-12-03): hanya agent untuk slot aktif yang di-generate (`backend`⇐api, `frontend`⇐web, `mobile`⇐mobile, `ui-ux-designer`⇐web atau mobile; `pm`, `ux-writer`, `qa-tdd`, `devsecops` selalu). Daftar Claude skills/plugin difilter per stack aktif (mis. plugin Flutter hanya untuk flutter, `vercel:react-best-practices` hanya react/next, `supabase`/`vercel:auth` hanya kalau tanpa api). Rujukan antar-agent ikut slot aktif. Mekanisme engine: `.tmpl` yang render kosong tidak ditulis |
 | Q39 | Contract satu file (2026-12-03): schema ditulis inline di `components.schemas` (bukan file terpisah). `$ref` ke file eksternal membuat swagger_parser membungkus model (`Health(HealthValue)`); schema bernama juga memberi nama tipe yang rapi untuk openapi-typescript |
+| Q40 | Crate Rust di `apps/api` bernama tetap `api` (bukan `<nama>-api`, 2026-12-03): `Cargo.toml`/`Cargo.lock` tidak perlu template, sehingga TOML valid untuk Renovate dan `cargo` bisa meng-update lockfile. Crate `publish = false`, jadi namanya hanya internal |
 | Q37 | Slot api `dotnet` (2026-12-03): **ASP.NET Core Minimal APIs di .NET 10 LTS**, Central Package Management (`Directory.Packages.props`) untuk pin exact |
 
 ### File AI agent di proyek hasil generate (tambahan 2026-12-02)
@@ -146,9 +147,12 @@ Semua template wajib memakai lint ketat dan arsitektur sesuai praktik standar in
 - [x] Root: `.editorconfig`, `lefthook.yml`, `.spectral.yaml` di contracts — **template-curator**
 - [x] Masukkan `.claude/agents/`, `CLAUDE.md`, `AGENTS.md` ke `templates/base/` sebagai `.tmpl`, kondisional per slot (Q38) — **template-curator**
 - [x] Test: tiap kombinasi menghasilkan `CLAUDE.md`, `AGENTS.md`, agent & skill slot aktif saja (`templates/embed_test.go`) — **cross-platform-qa**
-- [ ] Test: tiap kombinasi menghasilkan config lint slot aktif — **cross-platform-qa**
+- [x] Test: tiap kombinasi menghasilkan config lint slot aktif — **cross-platform-qa**
+  > `TestLintConfigsFollowActiveSlots` (2026-12-03): 125 kombinasi; slot aktif punya tepat config lint stack-nya (tanpa config stack lain), slot nonaktif tidak punya `apps/<layer>`, `Taskfile.yml` dan `lefthook.yml` hanya me-lint layer aktif, `.spectral.yaml` selalu ada. Diuji balik dengan pelanggaran yang ditanam.
 - [x] Test 125 kombinasi (struktur + tanpa placeholder): `TestRenderAllCombinations`, `TestNoLeftoverDelimiters` — **cross-platform-qa**
-- [ ] Renovate config — **release-devops**
+- [x] Renovate config — **release-devops**
+  > `renovate.json` (2026-12-03), divalidasi `renovate-config-validator --strict` dan dry-run lokal Renovate 45 (16 manifest, 448 dependensi). Manager npm Renovate hanya membaca file berakhiran `json`, jadi `package.json.tmpl` dibaca lewat regex manager (nilai dependensi selalu pin exact). `go.mod.tmpl`, `pubspec.yaml.tmpl`, `docker-compose.yml.tmpl` lewat `managerFilePatterns`. Crate Rust dinamai tetap `api` (Q40) agar `Cargo.toml`/`Cargo.lock` jadi file biasa yang dibaca dan di-lock Renovate. Strategi: manifest npm/pub/compose pin exact; Cargo `bump` (requirement caret, dipin `Cargo.lock`); Bundler `update-lockfile` (Gemfile tetap `~>`). Batas versi: TypeScript <7, ESLint <10, very_good_analysis <11.1. Tidak di-update otomatis: versi yang dipatok Expo SDK, toolchain (Ruby, direktif `go`, SDK Dart/Flutter). Mayor `@types/node` menunggu approval di Dependency Dashboard (harus ikut runtime Node). Minor/patch template digabung satu PR mingguan per ekosistem; `minimumReleaseAge` 3 hari. Hasil lookup saat ini: 4 PR (template npm non-major, `@types/node` 26 via approval, postgres 19, huh v2 untuk monoforge).
+- [ ] Refresh lockfile template pada PR Renovate (`go.sum`, `pubspec.lock`): Renovate tidak bisa menjalankan `go`/`flutter` pada manifest `.tmpl` — job CI M4 me-render project, menjalankan `go mod tidy`/`flutter pub get`, lalu commit lockfile balik — **release-devops**
 
 ### Milestone 3 — CLI & Interactive Prompt (~1–2 hari)
 > Catatan: `templates/` saat ini berisi **stub** (README per slot) agar binary bisa di-embed & diuji. Milestone 2 mengganti isinya; `templates/embed_test.go` menjaga tiap slot punya folder template.

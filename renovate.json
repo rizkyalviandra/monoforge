@@ -1,0 +1,174 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Dependency updates for monoforge and every stack template (plan Q24: exact pins + Renovate).",
+  "extends": [
+    "config:recommended"
+  ],
+  "schedule": [
+    "* 0-5 * * 1"
+  ],
+  "minimumReleaseAge": "3 days",
+  "labels": [
+    "dependencies"
+  ],
+  "gomod": {
+    "managerFilePatterns": [
+      "/^templates/api/go/go\\.mod\\.tmpl$/"
+    ]
+  },
+  "pub": {
+    "managerFilePatterns": [
+      "/^templates/mobile/flutter/pubspec\\.yaml\\.tmpl$/"
+    ]
+  },
+  "docker-compose": {
+    "managerFilePatterns": [
+      "/^templates/infra/docker-compose\\.yml\\.tmpl$/"
+    ]
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Template package.json files end in .tmpl, which Renovate's npm manager skips, and contracts holds template conditionals. Dependency values are exact pins; the second pattern is the pnpm packageManager field.",
+      "managerFilePatterns": [
+        "/^templates/.+/package\\.json\\.tmpl$/"
+      ],
+      "matchStrings": [
+        "\"(?<depName>@?[a-z0-9][a-z0-9._/-]*)\": \"(?<currentValue>\\d+\\.\\d+\\.\\d+[^\"]*)\"",
+        "\"packageManager\": \"(?<depName>pnpm)@(?<currentValue>[^\"]+)\""
+      ],
+      "datasourceTemplate": "npm"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Renovate cannot run go/flutter/pnpm on *.tmpl manifests. Refresh go.sum and pubspec.lock from a rendered project (see README, Maintaining templates).",
+      "matchFileNames": [
+        "templates/**/*.tmpl"
+      ],
+      "skipArtifactsUpdate": true
+    },
+    {
+      "description": "monoforge itself",
+      "matchFileNames": [
+        "go.mod"
+      ],
+      "groupName": "monoforge Go modules",
+      "postUpdateOptions": [
+        "gomodTidy"
+      ]
+    },
+    {
+      "description": "Template minor and patch updates: one weekly PR per ecosystem.",
+      "matchFileNames": [
+        "templates/**"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "template {{datasource}} (non-major)"
+    },
+    {
+      "description": "Template major updates usually need code changes in the template.",
+      "matchFileNames": [
+        "templates/**"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "addLabels": [
+        "template-major"
+      ]
+    },
+    {
+      "description": "Cargo pins through Cargo.lock; keep caret requirements and raise them on updates.",
+      "matchManagers": [
+        "cargo"
+      ],
+      "rangeStrategy": "bump"
+    },
+    {
+      "description": "Bundler pins through Gemfile.lock; keep the Gemfile's pessimistic (~>) requirements and update only the lockfile.",
+      "matchManagers": [
+        "bundler"
+      ],
+      "rangeStrategy": "update-lockfile"
+    },
+    {
+      "description": "Language toolchain versions (Ruby, Go directive, Dart and Flutter SDK) move by hand with the toolchain.",
+      "matchFileNames": [
+        "templates/**"
+      ],
+      "matchDepNames": [
+        "ruby",
+        "go",
+        "dart",
+        "flutter"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "@types/node majors must match the Node runtime the templates target: approve from the Dependency Dashboard when Node moves.",
+      "matchPackageNames": [
+        "@types/node"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "typescript-eslint does not support TypeScript 7 yet (plan M2).",
+      "matchPackageNames": [
+        "typescript"
+      ],
+      "allowedVersions": "<7"
+    },
+    {
+      "description": "eslint-plugin-jsx-a11y and other plugins do not support ESLint 10 yet (plan M2).",
+      "matchPackageNames": [
+        "eslint",
+        "@eslint/js"
+      ],
+      "allowedVersions": "<10"
+    },
+    {
+      "description": "very_good_analysis 11.1 needs Dart 3.14; the template targets Flutter 3.47 / Dart 3.13. Raise with the Flutter SDK.",
+      "matchPackageNames": [
+        "very_good_analysis"
+      ],
+      "allowedVersions": "<11.1.0"
+    },
+    {
+      "description": "Expo SDK pins these versions. Bump expo, then run `npx expo install --fix` in a rendered project and copy the versions back.",
+      "matchFileNames": [
+        "templates/mobile/react-native/**"
+      ],
+      "matchPackageNames": [
+        "react",
+        "react-dom",
+        "react-native",
+        "react-native-*",
+        "@react-native/**",
+        "expo-*",
+        "@expo/**",
+        "@types/react",
+        "jest-expo",
+        "eslint-config-expo",
+        "test-renderer"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Expo SDK upgrades are a separate, manual-follow-up PR.",
+      "matchFileNames": [
+        "templates/mobile/react-native/**"
+      ],
+      "matchPackageNames": [
+        "expo"
+      ],
+      "groupName": "Expo SDK"
+    }
+  ]
+}

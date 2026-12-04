@@ -1,17 +1,14 @@
 [package]
-name = "[[ .Name ]]-api"
+name = "api"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
 publish = false
 
+# Library crate api_lib (used by tests); src/main.rs is the "api" binary.
 [lib]
 name = "api_lib"
 path = "src/lib.rs"
-
-[[ "[[" ]]bin]]
-name = "api"
-path = "src/main.rs"
 
 [dependencies]
 axum = "0.8.9"
