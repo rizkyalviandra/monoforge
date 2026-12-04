@@ -22,6 +22,8 @@ tracing-subscriber = { version = "0.3.23", features = ["env-filter", "json"] }
 
 [dev-dependencies]
 http-body-util = "0.1.5"
+jsonschema = { version = "0.64.1", default-features = false }
+serde-saphyr = "2.2.0"
 tower = { version = "0.5.3", features = ["util"] }
 
 [lints.rust]

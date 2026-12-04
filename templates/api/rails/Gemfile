@@ -12,6 +12,7 @@ group :development, :test do
   gem "bundler-audit", require: false
   gem "debug", platforms: %i[mri windows], require: "debug/prelude"
   gem "factory_bot_rails"
+  gem "json_schemer", "~> 2.5", require: false
   gem "rspec-rails", "~> 8.1"
   gem "rubocop", require: false
   gem "rubocop-factory_bot", require: false

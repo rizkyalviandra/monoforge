@@ -1,5 +1,7 @@
 //! Integration tests against the full router (no network).
 
+mod contract;
+
 use axum::{
     body::Body,
     http::{Method, Request, StatusCode, header},
@@ -11,7 +13,7 @@ use api_lib::http::{AppState, router};
 
 async fn send(method: Method, uri: &str) -> (StatusCode, String, serde_json::Value) {
     let request = Request::builder()
-        .method(method)
+        .method(method.clone())
         .uri(uri)
         .body(Body::empty())
         .expect("valid request");
@@ -32,6 +34,7 @@ async fn send(method: Method, uri: &str) -> (StatusCode, String, serde_json::Val
         .await
         .expect("body")
         .to_bytes();
+    contract::check(method.as_str(), uri, status.as_u16(), &content_type, &body);
     (
         status,
         content_type,

@@ -69,7 +69,15 @@ flowchart LR
 ```
 
 - **Generated, never edited:** `task contracts:gen` writes TypeScript types for web and React Native, and a Dart client for Flutter. Generation only runs for the clients that exist in the project.
-- **The API is not generated.** Each API stack implements the routes by hand, and its integration tests check the status codes, content types and bodies the contract describes.
+- **The API is not generated, but it is checked.** Each API stack implements the routes by hand. Its route tests pass every response through a **contract check** that reads `openapi.yaml` and fails when the status or content type is not documented, or the body does not match the schema (JSON Schema 2020-12, the dialect of OpenAPI 3.1). Routes the contract does not define must answer with the `Problem` schema. Change the API without changing the contract, or the other way round, and the tests go red.
+
+  | Stack | Contract check | Used in |
+  |---|---|---|
+  | go | `internal/contracttest.Check` (santhosh-tekuri/jsonschema) | `internal/transport/httpapi/router_test.go` |
+  | rails | `expect(response).to match_contract` (json_schemer), `spec/support/contract.rb` | request specs |
+  | rust | `contract::check` (jsonschema crate), `tests/contract/mod.rs` | `tests/api.rs` |
+  | ts | `expectMatchesContract` (Ajv), `test/contract.ts` | `test/app.e2e-spec.ts` |
+  | dotnet | `Contract.AssertMatchesAsync` (JsonSchema.Net), `tests/Api.Tests/Contract.cs` | `RoutesTests.cs` |
 - **One file, inline schemas.** Schemas live under `components.schemas` in the same file. External `$ref` files make the Dart generator produce wrapper types, and named schemas give clean type names in TypeScript.
 
 The generated project ships two schemas used everywhere:
@@ -256,7 +264,7 @@ The connection strings (`DATABASE_URL`, `REDIS_URL`) are in `.env`. The API temp
 |---|---|
 | One app per layer | Keeps the repo understandable and the tooling uniform; avoids hidden coupling through shared packages. |
 | Contract always generated, OpenAPI 3.1 | Clients and API agree by construction; the contract also documents the API for people outside the team. |
-| Clients generated, API hand-written | Generated servers lock the API into one generator's style; hand-written routes with contract-checking tests keep each stack idiomatic. |
+| Clients generated, API hand-written and contract-tested | Generated servers lock the API into one generator's style, and code-first specs differ per stack. A hand-written contract keeps every client identical, and contract tests stop the API from drifting away from it. |
 | Web talks to `/api` through a proxy | No CORS, no API URL in the bundle, same-origin cookies later if you add sessions. |
 | Feature folders with inward dependencies | Features can be read, tested and deleted as a unit; business rules stay testable without infrastructure. |
 | RFC 9457 errors everywhere | One error shape for every client, whatever the API stack. |
@@ -366,7 +374,7 @@ Also add a `notes` entry under `tags`. Then run `task contracts:lint`. Review th
 
 **2. API, test first.** Use the `health` feature of your stack as the model ([section 5](#5-inside-each-app) lists the folders).
 
-1. Write the integration tests: `GET /notes` returns `[]`, `POST /notes` returns 201 with the note, an empty title returns 400 `application/problem+json`.
+1. Write the integration tests: `GET /notes` returns `[]`, `POST /notes` returns 201 with the note, an empty title returns 400 `application/problem+json`. Run every response through the contract check of your stack (see [section 3](#3-the-contract)).
 2. Domain: the `Note` type and its rules (title length).
 3. Application: a `NoteService` with `list` and `create`, and the `NoteRepository` port it needs.
 4. Adapter: an in-memory `NoteRepository` first. It makes the tests pass without a database and stays useful for unit tests later.

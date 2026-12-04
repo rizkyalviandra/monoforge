@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"[[ .Module ]]/internal/contracttest"
 	"[[ .Module ]]/internal/domain"
 	"[[ .Module ]]/internal/transport/httpapi"
 )
@@ -51,6 +52,8 @@ func TestRouter(t *testing.T) {
 			if got := rec.Header().Get("Content-Type"); got != tt.wantType {
 				t.Fatalf("Content-Type = %q, want %q", got, tt.wantType)
 			}
+			contracttest.Check(t, tt.method, tt.path, rec.Code, rec.Header().Get("Content-Type"), rec.Body.Bytes())
+
 			var body map[string]any
 			if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 				t.Fatalf("body is not JSON: %v", err)

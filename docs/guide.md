@@ -160,7 +160,7 @@ task lint test build
 3. `task contracts:gen`: regenerate the clients.
    - web and react-native: TypeScript types (`openapi-typescript`) in `src/shared/api/schema.d.ts` (`app/shared/api` for Nuxt, `src/lib/shared/api` for SvelteKit)
    - flutter: a Dart client with Dio (`swagger_parser`) in `lib/shared/api/generated/`
-4. Implement the endpoint in `apps/api` so it matches the contract.
+4. Implement the endpoint in `apps/api` so it matches the contract. Check each response in the route tests with the contract helper (Go `contracttest.Check`, Rails `match_contract`, Rust `contract::check`, NestJS `expectMatchesContract`, .NET `Contract.AssertMatchesAsync`); it fails when the API and `openapi.yaml` disagree.
 5. Use the new types in the apps. The type checker shows every place that has to change.
 
 Generated files are overwritten on every run, so never edit them by hand. Keep schemas inline in `openapi.yaml`; references to other files make the Dart generator produce wrapper types.

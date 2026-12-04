@@ -15,6 +15,7 @@ public sealed class RoutesTests(WebApplicationFactory<Program> factory) : IClass
 
         using var response = await client.GetAsync(new Uri("/healthz", UriKind.Relative), TestContext.Current.CancellationToken);
 
+        await Contract.AssertMatchesAsync(HttpMethod.Get, "/healthz", response, TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
         var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
@@ -31,6 +32,7 @@ public sealed class RoutesTests(WebApplicationFactory<Program> factory) : IClass
 
         using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
+        await Contract.AssertMatchesAsync(request.Method, path, response, TestContext.Current.CancellationToken);
         Assert.Equal(wantStatus, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
