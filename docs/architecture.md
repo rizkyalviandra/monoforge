@@ -185,10 +185,10 @@ Every API stack behaves the same way from the outside:
 | Concern | Convention |
 |---|---|
 | Health | `GET /healthz` → `200 {"status":"ok"}` |
-| Errors | `application/problem+json` with `type`, `title`, `status` (and `detail` where useful). Unknown route → 404, unhandled error → 500 without internals. A known path with the wrong method → 405 in go, rust and dotnet (rails and ts answer 404). |
-| Configuration | Environment variables only: `API_PORT` (default 8080), `LOG_LEVEL` (`debug`, `info`, `warn`, `error`). go, rust, ts and dotnet validate them at startup and exit with a clear message; rails passes `LOG_LEVEL` to Rails' logger. |
+| Errors | `application/problem+json` with `type`, `title`, `status` (and `detail` where useful). Unknown route → 404, known path with another method → 405 with an `Allow` header, unhandled error → 500 without internals. |
+| Configuration | Environment variables only: `API_PORT` (default 8080), `LOG_LEVEL` (`debug`, `info`, `warn`, `error`). Invalid values stop the app at startup with a clear message. |
 | Logging | Structured JSON to stdout, one line per event |
-| Request id | `X-Request-Id` is accepted or generated, returned on the response and added to log lines (go, rails, rust, dotnet; not yet in ts) |
+| Request id | `X-Request-Id` is accepted or generated, returned on the response and added to log lines |
 | Shutdown | Graceful on SIGTERM / Ctrl+C |
 
 Every client follows the same rules:

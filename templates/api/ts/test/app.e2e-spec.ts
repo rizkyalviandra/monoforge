@@ -36,4 +36,28 @@ describe('API (e2e)', () => {
       .expect({ type: 'about:blank', title: 'Not found', status: 404 });
     expectMatchesContract('get', '/nope', response);
   });
+
+  it('known paths with another method return 405 with Allow', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/healthz')
+      .expect(405)
+      .expect('Allow', 'GET')
+      .expect('Content-Type', /application\/problem\+json/)
+      .expect({ type: 'about:blank', title: 'Method not allowed', status: 405 });
+    expectMatchesContract('post', '/healthz', response);
+  });
+
+  it.each([
+    ['propagates', 'abc-123', 'abc-123'],
+    ['creates', undefined, undefined],
+  ])('%s X-Request-Id', async (_name, sent, want) => {
+    const call = request(app.getHttpServer()).get('/healthz');
+    const response = await (sent === undefined ? call : call.set('X-Request-Id', sent)).expect(200);
+    const got = response.get('X-Request-Id') ?? '';
+    if (want === undefined) {
+      expect(got).toMatch(/^[0-9a-f-]{36}$/);
+    } else {
+      expect(got).toBe(want);
+    }
+  });
 });

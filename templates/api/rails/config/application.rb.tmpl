@@ -8,17 +8,18 @@ require "action_view/railtie"
 
 Bundler.require(*Rails.groups)
 
+require_relative "../lib/api_config"
 require_relative "../lib/json_log_formatter"
 
 module [[ pascal .Name ]]
   class Application < Rails::Application
     config.load_defaults 8.1
-    config.autoload_lib(ignore: %w[assets tasks json_log_formatter.rb])
+    config.autoload_lib(ignore: %w[assets tasks api_config.rb json_log_formatter.rb])
     config.api_only = true
 
     # Logs are JSON lines on stdout, like the other API slots.
-    # LOG_LEVEL is debug, info, warn or error.
-    config.log_level = ENV.fetch("LOG_LEVEL", "info")
+    # LOG_LEVEL is debug, info, warn or error; invalid values stop the boot.
+    config.log_level = ApiConfig.load!(ENV)[:log_level]
     unless Rails.env.test?
       config.logger = ActiveSupport::TaggedLogging.new(
         ActiveSupport::Logger.new($stdout, formatter: JsonLogFormatter.new)

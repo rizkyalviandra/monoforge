@@ -4,7 +4,8 @@ threads_count = ENV.fetch("RAILS_MAX_THREADS", 3)
 threads threads_count, threads_count
 
 # API_PORT matches the other API slots; PORT is what most hosts set.
-port ENV.fetch("API_PORT") { ENV.fetch("PORT", 8080) }
+require_relative "../lib/api_config"
+port ApiConfig.load!(ENV)[:port]
 
 plugin :tmp_restart
 

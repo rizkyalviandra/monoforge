@@ -6,8 +6,10 @@ import {
   HttpException,
   HttpStatus,
   Logger,
+  NotFoundException,
 } from '@nestjs/common';
-import type { Response } from 'express';
+import { HttpAdapterHost } from '@nestjs/core';
+import type { Request, Response } from 'express';
 
 /** RFC 9457 problem details, matching Problem.yaml in packages/contracts. */
 export interface Problem {
@@ -24,16 +26,37 @@ const titles: Partial<Record<number, string>> = {
   [HttpStatus.INTERNAL_SERVER_ERROR]: 'Internal server error',
 };
 
+/** The parts of an Express router layer used to find the methods of a path. */
+interface RouterLayer {
+  route?: { methods: Record<string, boolean | undefined> };
+  match(path: string): boolean;
+}
+
 /** Turns every error into application/problem+json without leaking internals. */
 @Catch()
 export class ProblemFilter implements ExceptionFilter {
   private readonly logger = new Logger(ProblemFilter.name);
 
+  constructor(private readonly adapterHost: HttpAdapterHost) {}
+
   catch(exception: unknown, host: ArgumentsHost): void {
-    const status =
+    const http = host.switchToHttp();
+    const request = http.getRequest<Request>();
+    const response = http.getResponse<Response>();
+
+    let status =
       exception instanceof HttpException ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
     if (status >= 500) {
       this.logger.error(exception instanceof Error ? exception.stack : String(exception));
+    }
+
+    // A known path with another method is 405, like the other API slots.
+    if (exception instanceof NotFoundException) {
+      const allowed = this.allowedMethods(request.path);
+      if (allowed.length > 0 && !allowed.includes(request.method)) {
+        status = HttpStatus.METHOD_NOT_ALLOWED;
+        response.setHeader('Allow', allowed.join(', '));
+      }
     }
 
     const problem: Problem = {
@@ -46,12 +69,23 @@ export class ProblemFilter implements ExceptionFilter {
     if (detail !== undefined) {
       problem.detail = detail;
     }
-    host
-      .switchToHttp()
-      .getResponse<Response>()
-      .status(status)
-      .type('application/problem+json')
-      .send(JSON.stringify(problem));
+    response.status(status).type('application/problem+json').send(JSON.stringify(problem));
+  }
+
+  /** Methods with a route for this path, read from the Express router. */
+  private allowedMethods(path: string): string[] {
+    const app = this.adapterHost.httpAdapter.getInstance<{ router?: { stack: RouterLayer[] } }>();
+    const methods = new Set<string>();
+    for (const layer of app.router?.stack ?? []) {
+      if (layer.route !== undefined && layer.match(path)) {
+        for (const [method, enabled] of Object.entries(layer.route.methods)) {
+          if (enabled === true && method !== '_all') {
+            methods.add(method.toUpperCase());
+          }
+        }
+      }
+    }
+    return [...methods];
   }
 }
 
