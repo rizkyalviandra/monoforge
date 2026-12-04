@@ -6,7 +6,7 @@ Generate a polyglot monorepo with one slot per layer — `apps/api`, `apps/web`,
 monoforge new my-app --api go --web react --mobile flutter
 ```
 
-Install (after the first release):
+Install:
 
 ```sh
 brew install --cask rizkyalviandra/tap/monoforge                      # macOS, Linux
@@ -14,6 +14,8 @@ scoop bucket add rizkyalviandra https://github.com/rizkyalviandra/scoop-bucket
 scoop install rizkyalviandra/monoforge                                 # Windows
 go install github.com/rizkyalviandra/monoforge/cmd/monoforge@latest    # any OS with Go
 ```
+
+**[User guide](docs/guide.md):** creating a project, toolchains, daily tasks, contract-first API changes, adding features, per-stack notes and troubleshooting.
 
 | Layer | Stacks |
 |---|---|
