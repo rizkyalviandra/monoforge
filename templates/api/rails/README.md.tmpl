@@ -4,9 +4,10 @@ Rails 8.1 (`--api`) · Puma · RSpec + FactoryBot · RuboCop · Brakeman · JSON
 
 ```
 app/controllers/   thin controllers; ApplicationController renders problem+json
-app/services/      service objects (use cases)
+app/services/      service objects (use cases), return plain Ruby objects
+app/serializers/   JSON shape of each response, matching packages/contracts
 lib/               framework-free code (e.g. the JSON log formatter)
-spec/              RSpec: requests/, services/, lib/
+spec/              RSpec: requests/, services/, serializers/, lib/
 ```
 
 | Variable          | Default | Meaning                                         |

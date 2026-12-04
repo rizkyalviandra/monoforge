@@ -6,7 +6,7 @@ NestJS 12 · TypeScript (strict) · Jest + supertest · JSON logs · RFC 9457 er
 src/main.ts              bootstrap (config, logger, shutdown hooks)
 src/<feature>/domain/         types and rules, no framework code
 src/<feature>/application/    services (use cases)
-src/<feature>/transport/      controllers (HTTP)
+src/<feature>/transport/      controllers and request DTOs (class-validator)
 src/platform/            config and cross-cutting HTTP concerns
 test/                    e2e tests against the whole app
 ```

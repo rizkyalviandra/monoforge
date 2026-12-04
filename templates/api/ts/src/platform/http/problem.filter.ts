@@ -1,5 +1,6 @@
 import {
   type ArgumentsHost,
+  BadRequestException,
   Catch,
   type ExceptionFilter,
   HttpException,
@@ -17,6 +18,7 @@ export interface Problem {
 }
 
 const titles: Partial<Record<number, string>> = {
+  [HttpStatus.BAD_REQUEST]: 'Bad request',
   [HttpStatus.NOT_FOUND]: 'Not found',
   [HttpStatus.METHOD_NOT_ALLOWED]: 'Method not allowed',
   [HttpStatus.INTERNAL_SERVER_ERROR]: 'Internal server error',
@@ -39,6 +41,11 @@ export class ProblemFilter implements ExceptionFilter {
       title: titles[status] ?? (exception instanceof HttpException ? exception.message : 'Error'),
       status,
     };
+    const detail =
+      exception instanceof BadRequestException ? validationDetail(exception) : undefined;
+    if (detail !== undefined) {
+      problem.detail = detail;
+    }
     host
       .switchToHttp()
       .getResponse<Response>()
@@ -46,4 +53,13 @@ export class ProblemFilter implements ExceptionFilter {
       .type('application/problem+json')
       .send(JSON.stringify(problem));
   }
+}
+
+/** Joins ValidationPipe messages (user-safe: they name fields and rules only). */
+function validationDetail(exception: BadRequestException): string | undefined {
+  const body = exception.getResponse();
+  if (typeof body === 'object' && 'message' in body && Array.isArray(body.message)) {
+    return body.message.map(String).join('; ');
+  }
+  return undefined;
 }

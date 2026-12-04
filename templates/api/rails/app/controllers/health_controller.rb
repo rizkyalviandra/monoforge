@@ -1,5 +1,5 @@
 class HealthController < ApplicationController
   def show
-    render json: HealthCheck.new.call
+    render json: HealthSerializer.new(HealthCheck.new.call)
   end
 end
