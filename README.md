@@ -16,6 +16,7 @@ go install github.com/rizkyalviandra/monoforge/cmd/monoforge@latest    # any OS 
 ```
 
 **[User guide](docs/guide.md):** creating a project, toolchains, daily tasks, contract-first API changes, adding features, per-stack notes and troubleshooting.
+**[Architecture](docs/architecture.md):** how a generated monorepo fits together, request flow, layers inside each app, shared conventions and design decisions.
 
 | Layer | Stacks |
 |---|---|
