@@ -237,3 +237,53 @@ func TestLintConfigsFollowActiveSlots(t *testing.T) {
 		})
 	}
 }
+
+// prerequisites lists a marker each stack's toolchain line must contain in
+// the generated root README. Stacks without extra toolchains map to "".
+var prerequisites = map[domain.Stack]string{
+	domain.APIGo:             "golangci-lint",
+	domain.APIRails:          "Ruby 3.4",
+	domain.APIRust:           "Rust stable",
+	domain.APITS:             "",
+	domain.APIDotnet:         ".NET 10 SDK",
+	domain.WebReact:          "",
+	domain.WebNext:           "",
+	domain.WebVue:            "",
+	domain.WebNuxt:           "",
+	domain.WebSvelte:         "",
+	domain.WebSvelteKit:      "",
+	domain.MobileFlutter:     "Flutter 3.47",
+	domain.MobileReactNative: "Expo Go",
+}
+
+// TestReadmePrerequisitesFollowActiveSlots checks that the generated README
+// names the toolchain of every active stack and of no inactive one.
+func TestReadmePrerequisitesFollowActiveSlots(t *testing.T) {
+	g := generator.New(templates.FS)
+	for _, cfg := range domain.AllCombinations("my-app") {
+		cfg := cfg.WithDefaults()
+		t.Run(string(cfg.API)+"_"+string(cfg.Web)+"_"+string(cfg.Mobile), func(t *testing.T) {
+			t.Parallel()
+			out := t.TempDir()
+			if _, err := g.Render(cfg, out); err != nil {
+				t.Fatal(err)
+			}
+			readme := read(t, filepath.Join(out, "README.md"))
+			active := map[domain.Stack]bool{cfg.API: true, cfg.Web: true, cfg.Mobile: true}
+			for stack, marker := range prerequisites {
+				if marker == "" {
+					continue
+				}
+				if got := strings.Contains(readme, marker); got != active[stack] {
+					t.Errorf("README mentions %q (%s): %v, want %v", marker, stack, got, active[stack])
+				}
+			}
+			if strings.Contains(readme, "Docker") == cfg.NoInfra {
+				t.Errorf("README Docker prerequisite does not match noInfra=%v", cfg.NoInfra)
+			}
+			if !strings.Contains(readme, "docs/guide.md") {
+				t.Error("README does not link the monoforge user guide")
+			}
+		})
+	}
+}
