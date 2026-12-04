@@ -29,7 +29,7 @@ Run `monoforge new` without flags in a terminal for an interactive prompt, or `m
 
 Template dependencies are exact pins, kept current by [Renovate](renovate.json): one weekly PR per ecosystem for minor and patch updates, separate PRs for majors.
 
-- Renovate updates `Cargo.lock` and `Gemfile.lock` itself. It cannot run `go` or `flutter` on `go.mod.tmpl` and `pubspec.yaml.tmpl`, so on those PRs render a project (`monoforge new tmp --api go --mobile flutter --yes`), run `go mod tidy` in `apps/api` and `flutter pub get` in `apps/mobile`, and copy `go.sum` and `pubspec.lock` back into `templates/`.
+- Renovate updates `Cargo.lock` and `Gemfile.lock` itself. It cannot run `go` or `flutter` on `go.mod.tmpl` and `pubspec.yaml.tmpl`; on those PRs `.github/workflows/renovate-lockfiles.yml` refreshes `go.sum` and `pubspec.lock`, pushes them to the PR branch and re-runs CI. Locally: `scripts/refresh-lockfiles.sh [go] [flutter]`.
 - NuGet versions for `api/dotnet` live in `Directory.Packages.props` and stay on the .NET 10 major; the SDK in `global.json` moves by hand.
 - Versions pinned by Expo SDK are not updated one by one: bump `expo`, run `npx expo install --fix` in a rendered project and copy the versions back.
 
