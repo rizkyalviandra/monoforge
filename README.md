@@ -6,6 +6,15 @@ Generate a polyglot monorepo with one slot per layer — `apps/api`, `apps/web`,
 monoforge new my-app --api go --web react --mobile flutter
 ```
 
+Install (after the first release):
+
+```sh
+brew install --cask rizkyalviandra/tap/monoforge                      # macOS, Linux
+scoop bucket add rizkyalviandra https://github.com/rizkyalviandra/scoop-bucket
+scoop install rizkyalviandra/monoforge                                 # Windows
+go install github.com/rizkyalviandra/monoforge/cmd/monoforge@latest    # any OS with Go
+```
+
 | Layer | Stacks |
 |---|---|
 | `--api` | `go` · `rails` · `rust` · `ts` · `dotnet` · `none` |
@@ -23,6 +32,14 @@ Template dependencies are exact pins, kept current by [Renovate](renovate.json):
 - Renovate updates `Cargo.lock` and `Gemfile.lock` itself. It cannot run `go` or `flutter` on `go.mod.tmpl` and `pubspec.yaml.tmpl`, so on those PRs render a project (`monoforge new tmp --api go --mobile flutter --yes`), run `go mod tidy` in `apps/api` and `flutter pub get` in `apps/mobile`, and copy `go.sum` and `pubspec.lock` back into `templates/`.
 - NuGet versions for `api/dotnet` live in `Directory.Packages.props` and stay on the .NET 10 major; the SDK in `global.json` moves by hand.
 - Versions pinned by Expo SDK are not updated one by one: bump `expo`, run `npx expo install --fix` in a rendered project and copy the versions back.
+
+## Releasing
+
+Push a `vX.Y.Z` tag. `.github/workflows/release.yml` runs the tests, publishes the GitHub Release with goreleaser (5 targets), updates the Homebrew tap (`rizkyalviandra/homebrew-tap`) and Scoop bucket (`rizkyalviandra/scoop-bucket`), then smoke-tests the published archives on every target.
+
+Repository secret: `PACKAGES_GITHUB_TOKEN`, one fine-grained token with *Contents: read and write* on the tap and bucket repositories.
+
+Local dry run: `goreleaser release --snapshot --clean`, then `scripts/smoke-archive.sh dist <os>_<arch>`.
 
 ## License
 

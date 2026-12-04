@@ -163,10 +163,14 @@ Semua template wajib memakai lint ketat dan arsitektur sesuai praktik standar in
 - [x] Test CLI (flag parsing, non-TTY, error path) — **cross-platform-qa**
 
 ### Milestone 4 — Multi-OS Build & Release (~1 hari)
-- [ ] `.goreleaser.yml` 5 target + brew tap + scoop bucket — **release-devops**
-- [ ] CI: `go test`/`go vet`/`golangci-lint` di Linux/macOS/Windows — **release-devops**
-- [ ] CI matrix 13 job build nyata per template slot, masing-masing menjalankan `task lint test build` dengan nol warning — **release-devops**
-- [ ] Smoke test binary hasil rilis tiap OS — **release-devops** + **cross-platform-qa**
+- [x] `.goreleaser.yml` 5 target + brew tap + scoop bucket — **release-devops**
+  > 2026-12-04: goreleaser v2.20.3, `CGO_ENABLED=0`, `-trimpath`, `-X main.version`, arsip tar.gz (zip untuk Windows) berisi `LICENSE`, `LICENSE-templates`, README. Homebrew memakai `homebrew_casks` (bukan `brews` yang deprecated) di `Casks/` dengan `postflight_steps` menghapus quarantine (binary belum di-notarize). `goreleaser check` lulus, snapshot lokal menghasilkan 5 arsip + cask + manifest scoop. Butuh satu secret `PACKAGES_GITHUB_TOKEN` (fine-grained PAT, Contents read/write di kedua repo). Repo `homebrew-tap` dan `scoop-bucket` sudah dibuat (publik, 2026-12-04).
+- [x] CI: `go test`/`go vet`/`golangci-lint` di Linux/macOS/Windows — **release-devops**
+  > `.github/workflows/ci.yml`: matrix 3 OS (race detector kecuali Windows), gate coverage `internal/` ≥95% (saat ini 98.8%), golangci-lint v2.15.0, snapshot goreleaser yang arsipnya dipakai smoke test. Semua action di-pin SHA (Renovate meng-update lewat manager github-actions). Divalidasi actionlint.
+- [x] CI matrix 13 job build nyata per template slot, masing-masing menjalankan `task lint test build` dengan nol warning — **release-devops**
+  > `.github/workflows/templates.yml`: render proyek dengan satu slot aktif (`--no-infra`), lalu `task setup`, `lint`, `test`, `build`. Jalan saat `templates/`, `internal/`, `cmd/` berubah, plus jadwal mingguan untuk menangkap kerusakan upstream. Versi toolchain (Node 24, pnpm, Task, Ruby 3.4, Flutter 3.47.9, golangci-lint) ada di blok `env` workflow; .NET dari `global.json` template. **Belum pernah dijalankan di GitHub.**
+- [x] Smoke test binary hasil rilis tiap OS — **release-devops** + **cross-platform-qa**
+  > `scripts/smoke.sh` (versi, 3 kombinasi meliputi semua layer, file wajib ada, tanpa placeholder `[[`, kombinasi all-none ditolak tanpa sisa dir) dan `scripts/smoke-archive.sh` (ekstrak arsip per target, cek isi arsip). CI: smoke snapshot di linux amd64/arm64, darwin arm64, windows amd64. Rilis (`release.yml`, tag `v*`): smoke ke-5 target dari aset GitHub Release. Lulus lokal untuk darwin/arm64.
 
 ### Definition of Done (tiap task)
 `go test ./...` · `go vet ./...` · `golangci-lint run` lulus, coverage `internal/` ≥95%, tanpa artefak di working dir repo.

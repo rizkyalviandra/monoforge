@@ -1,0 +1,123 @@
+name: Templates
+
+# Real build of every template slot (plan Q26): render a project with only
+# that slot active, then `task setup lint test build` with zero warnings.
+
+on:
+  push:
+    branches: [main]
+    paths: ['templates/**', 'internal/**', 'cmd/**', 'go.mod', '.github/workflows/templates.yml']
+  pull_request:
+    paths: ['templates/**', 'internal/**', 'cmd/**', 'go.mod', '.github/workflows/templates.yml']
+  schedule:
+    # Weekly, to catch upstream breakage (registries, toolchains) between changes.
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: templates-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Toolchains the templates target. Move with the templates (see plan.md).
+  NODE_VERSION: '24'
+  PNPM_VERSION: '12.25.1'
+  TASK_VERSION: '3.55.0'
+  GOLANGCI_LINT_VERSION: 'v2.15.0'
+  RUBY_VERSION: '3.4'
+  FLUTTER_VERSION: '3.47.9'
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  NEXT_TELEMETRY_DISABLED: '1'
+  NUXT_TELEMETRY_DISABLED: '1'
+
+jobs:
+  slot:
+    name: ${{ matrix.layer }}/${{ matrix.stack }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { layer: api, stack: go }
+          - { layer: api, stack: rails }
+          - { layer: api, stack: rust }
+          - { layer: api, stack: ts }
+          - { layer: api, stack: dotnet }
+          - { layer: web, stack: react }
+          - { layer: web, stack: next }
+          - { layer: web, stack: vue }
+          - { layer: web, stack: nuxt }
+          - { layer: web, stack: svelte }
+          - { layer: web, stack: sveltekit }
+          - { layer: mobile, stack: react-native }
+          - { layer: mobile, stack: flutter }
+    env:
+      APP_DIR: ${{ github.workspace }}/../ci-app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Every project needs Go (monoforge itself), Task, Node and pnpm (root workspace, contracts).
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
+        with:
+          version: ${{ env.TASK_VERSION }}
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # Stack toolchains.
+      - name: golangci-lint
+        if: matrix.stack == 'go'
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version: ${{ env.GOLANGCI_LINT_VERSION }}
+          install-only: true
+      - name: Ruby
+        if: matrix.stack == 'rails'
+        uses: ruby/setup-ruby@dded702b094698505298fa97dd589e6cd7f0db38 # v1.347.0
+        with:
+          ruby-version: ${{ env.RUBY_VERSION }}
+      - name: Rust
+        if: matrix.stack == 'rust'
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: stable
+          components: clippy, rustfmt
+      - name: .NET
+        if: matrix.stack == 'dotnet'
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: templates/api/dotnet/global.json
+      - name: Flutter
+        if: matrix.stack == 'flutter'
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+
+      - name: Render ${{ matrix.layer }}/${{ matrix.stack }}
+        run: go run ./cmd/monoforge new ci-app --dir "$APP_DIR" --${{ matrix.layer }} ${{ matrix.stack }} --no-infra --yes
+
+      - name: task setup
+        working-directory: ${{ env.APP_DIR }}
+        run: task setup
+      - name: task lint
+        working-directory: ${{ env.APP_DIR }}
+        run: task lint
+      - name: task test
+        working-directory: ${{ env.APP_DIR }}
+        run: task test
+      - name: task build
+        working-directory: ${{ env.APP_DIR }}
+        run: task build

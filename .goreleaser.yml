@@ -1,0 +1,94 @@
+# https://goreleaser.com - release monoforge for 5 targets (plan Q28/Q29).
+# Publishing needs PACKAGES_GITHUB_TOKEN: one fine-grained PAT with
+# "Contents: read and write" on the homebrew-tap and scoop-bucket repos.
+version: 2
+
+project_name: monoforge
+
+before:
+  hooks:
+    - go mod download
+
+builds:
+  - id: monoforge
+    main: ./cmd/monoforge
+    binary: monoforge
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+    goos: [darwin, linux, windows]
+    goarch: [amd64, arm64]
+    ignore:
+      - goos: windows
+        goarch: arm64
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  - id: monoforge
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - README.md
+      - src: templates/LICENSE
+        dst: LICENSE-templates
+
+checksum:
+  name_template: checksums.txt
+
+snapshot:
+  version_template: "{{ incpatch .Version }}-snapshot+{{ .ShortCommit }}"
+
+changelog:
+  use: github
+  sort: asc
+  filters:
+    exclude:
+      - "^docs"
+      - "^test"
+      - "^chore"
+
+release:
+  prerelease: auto
+
+homebrew_casks:
+  - name: monoforge
+    repository:
+      owner: rizkyalviandra
+      name: homebrew-tap
+      token: "{{ .Env.PACKAGES_GITHUB_TOKEN }}"
+    directory: Casks
+    homepage: https://github.com/rizkyalviandra/monoforge
+    description: Generate a polyglot monorepo with one app per layer (API, web, mobile).
+    license: MIT
+    skip_upload: auto
+    commit_author:
+      name: monoforge-release
+      email: monoforge-release@users.noreply.github.com
+    hooks:
+      post:
+        # The binary is not notarized; drop the quarantine flag so macOS runs it.
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/monoforge"]
+          end
+
+scoops:
+  - name: monoforge
+    repository:
+      owner: rizkyalviandra
+      name: scoop-bucket
+      token: "{{ .Env.PACKAGES_GITHUB_TOKEN }}"
+    homepage: https://github.com/rizkyalviandra/monoforge
+    description: Generate a polyglot monorepo with one app per layer (API, web, mobile).
+    license: MIT
+    skip_upload: auto
+    commit_author:
+      name: monoforge-release
+      email: monoforge-release@users.noreply.github.com
