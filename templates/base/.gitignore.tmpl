@@ -19,3 +19,13 @@ Thumbs.db
 # AI tooling (personal)
 CLAUDE.local.md
 .claude/settings.local.json
+[[- if .HasCloud ]]
+
+# Terraform (infra/terraform); keep .terraform.lock.hcl
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+[[- end ]]

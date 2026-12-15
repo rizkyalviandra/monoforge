@@ -1,0 +1,89 @@
+variable "project" {
+  description = "Name prefix for every resource. Droplets tagged with it may connect."
+  type        = string
+  default     = "[[ .Name ]]"
+
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9-]*$", var.project))
+    error_message = "project must be lowercase letters, digits and hyphens, starting with a letter."
+  }
+}
+
+variable "region" {
+  description = "DigitalOcean region slug."
+  type        = string
+  default     = "nyc3"
+}
+
+variable "vpc_uuid" {
+  description = "VPC for both clusters. null uses the region's default VPC."
+  type        = string
+  default     = null
+}
+
+variable "project_id" {
+  description = "DigitalOcean project for both clusters. null uses your default project."
+  type        = string
+  default     = null
+}
+
+variable "trusted_sources" {
+  description = "Extra firewall rules besides the project tag: type is ip_addr, droplet, k8s, tag or app."
+  type = list(object({
+    type  = string
+    value = string
+  }))
+  default = []
+}
+
+# Postgres
+
+variable "postgres_version" {
+  description = "PostgreSQL major version. Matches infra/docker-compose.yml."
+  type        = string
+  default     = "18"
+}
+
+variable "postgres_size" {
+  description = "Node size slug."
+  type        = string
+  default     = "db-s-1vcpu-1gb"
+}
+
+variable "postgres_nodes" {
+  description = "Number of nodes (1 to 3). 2 or more adds standbys."
+  type        = number
+  default     = 1
+}
+
+variable "database_name" {
+  description = "Name of the application database."
+  type        = string
+  default     = "[[ .Name | snake ]]"
+}
+
+variable "database_username" {
+  description = "Application database user."
+  type        = string
+  default     = "app"
+}
+
+# Cache (Valkey, Redis-compatible)
+
+variable "cache_version" {
+  description = "Valkey major version."
+  type        = string
+  default     = "9"
+}
+
+variable "cache_size" {
+  description = "Node size slug."
+  type        = string
+  default     = "db-s-1vcpu-1gb"
+}
+
+variable "cache_nodes" {
+  description = "Number of nodes (1 to 3). 2 or more adds standbys."
+  type        = number
+  default     = 1
+}

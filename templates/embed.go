@@ -5,6 +5,7 @@
 //	base/            project root files
 //	contracts/       -> packages/contracts
 //	infra/           -> infra (skipped with --no-infra)
+//	terraform/<cloud>/ -> infra/terraform (only with --cloud)
 //	<layer>/<stack>/ -> apps/<layer>
 //
 // Only *.tmpl files are rendered (delimiters [[ ]]); everything else is
@@ -17,5 +18,5 @@ import "embed"
 // FS holds every template. The all: prefix keeps dotfiles (.editorconfig,
 // .env.example, ...).
 //
-//go:embed all:base all:contracts all:infra all:api all:web all:mobile
+//go:embed all:base all:contracts all:infra all:terraform all:api all:web all:mobile
 var FS embed.FS

@@ -34,15 +34,20 @@ const (
 	ExitAborted = 130
 )
 
-const exampleCmd = "monoforge new my-app --api go --web react"
+const (
+	exampleCmd      = "monoforge new my-app --api go --web react"
+	exampleCloudCmd = "monoforge new my-app --api go --cloud aws"
+)
 
 // Missing lists the fields the user did not supply via flags or arguments.
 type Missing struct {
-	Name, Dir, API, Web, Mobile, Git bool
+	Name, Dir, API, Web, Mobile, Git, Cloud bool
 }
 
 // Any reports whether at least one field is missing.
-func (m Missing) Any() bool { return m.Name || m.Dir || m.API || m.Web || m.Mobile || m.Git }
+func (m Missing) Any() bool {
+	return m.Name || m.Dir || m.API || m.Web || m.Mobile || m.Git || m.Cloud
+}
 
 // PromptFunc asks the user for the missing fields and writes them into cfg.
 // It returns ErrAborted if the user cancels.
@@ -89,9 +94,17 @@ func Run(args []string, env Env, version string) int {
 		fmt.Fprintln(env.Stderr, "Aborted.")
 		return ExitAborted
 	default:
-		fmt.Fprintf(env.Stderr, "Error: %v\n\nExample:\n  %s\n\nRun 'monoforge new --help' for all flags.\n", err, exampleCmd)
+		fmt.Fprintf(env.Stderr, "Error: %v\n\nExample:\n  %s\n\nRun 'monoforge new --help' for all flags.\n", err, exampleFor(err))
 		return ExitError
 	}
+}
+
+// exampleFor picks the example command shown under err.
+func exampleFor(err error) string {
+	if errors.Is(err, domain.ErrInvalidCloud) || errors.Is(err, domain.ErrCloudWithoutInfra) {
+		return exampleCloudCmd
+	}
+	return exampleCmd
 }
 
 // NewRootCmd builds the monoforge command tree.
@@ -111,8 +124,8 @@ func NewRootCmd(env Env, version string) *cobra.Command {
 }
 
 type newFlags struct {
-	name, dir, module, api, web, mobile string
-	git, noInfra, force, yes            bool
+	name, dir, module, api, web, mobile, cloud string
+	git, noInfra, force, yes                   bool
 }
 
 func newNewCmd(env Env) *cobra.Command {
@@ -126,6 +139,7 @@ func newNewCmd(env Env) *cobra.Command {
 		Example: "  monoforge new\n" +
 			"  " + exampleCmd + "\n" +
 			"  monoforge new shop --api rails --mobile flutter --git\n" +
+			"  " + exampleCloudCmd + "\n" +
 			"  monoforge new shop --web next --no-infra --yes",
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -139,6 +153,7 @@ func newNewCmd(env Env) *cobra.Command {
 	fl.StringVar(&f.api, "api", "", "API slot: "+stackList(domain.LayerAPI))
 	fl.StringVar(&f.web, "web", "", "Web slot: "+stackList(domain.LayerWeb))
 	fl.StringVar(&f.mobile, "mobile", "", "Mobile slot: "+stackList(domain.LayerMobile))
+	fl.StringVar(&f.cloud, "cloud", "", "Terraform for managed Postgres + Redis in infra/terraform: "+cloudList()+" (default none)")
 	fl.BoolVar(&f.git, "git", false, "run git init after generation")
 	fl.BoolVar(&f.noInfra, "no-infra", false, "skip infra/ (docker-compose with Postgres + Redis)")
 	fl.BoolVar(&f.force, "force", false, "write into a non-empty directory, overwriting conflicting files")
@@ -163,6 +178,7 @@ func runNew(cmd *cobra.Command, args []string, f *newFlags, env Env) error {
 		Mobile:  domain.Stack(f.mobile),
 		Git:     f.git,
 		NoInfra: f.noInfra,
+		Cloud:   domain.Cloud(f.cloud),
 		Force:   f.force,
 	}
 	changed := cmd.Flags().Changed
@@ -173,6 +189,8 @@ func runNew(cmd *cobra.Command, args []string, f *newFlags, env Env) error {
 		Web:    !changed("web"),
 		Mobile: !changed("mobile"),
 		Git:    !changed("git"),
+		// Terraform lives in infra/, so there is nothing to ask without it.
+		Cloud: !changed("cloud") && !cfg.NoInfra,
 	}
 
 	if env.Interactive && !f.yes && missing.Any() {
@@ -207,7 +225,14 @@ func printSummary(w io.Writer, cfg *domain.Config, res generator.Result) {
 	if !cfg.NoInfra {
 		fmt.Fprintf(w, "  %-20s %s\n", "infra", "postgres + redis")
 	}
+	if cfg.HasCloud() {
+		fmt.Fprintf(w, "  %-20s %s\n", "infra/terraform", string(cfg.Cloud)+" (managed postgres + redis)")
+	}
 	fmt.Fprintf(w, "\nNext steps:\n  cd %s\n  task setup\n  task dev\n", res.Dir)
+	if cfg.HasCloud() {
+		fmt.Fprintf(w, "\nTerraform (%s, needs the terraform CLI and cloud credentials):\n"+
+			"  task infra:init\n  task infra:plan\n  task infra:apply   # creates billable resources\n", cfg.Cloud)
+	}
 }
 
 // GitInit runs `git init` in dir. It returns ErrGitNotFound if git is not
@@ -223,6 +248,15 @@ func GitInit(dir string) error {
 		return fmt.Errorf("%w: %s", err, strings.TrimSpace(string(out)))
 	}
 	return nil
+}
+
+func cloudList() string {
+	c := domain.Clouds()
+	parts := make([]string, len(c))
+	for i, v := range c {
+		parts[i] = string(v)
+	}
+	return strings.Join(parts, " | ")
 }
 
 func stackList(l domain.Layer) string {

@@ -38,7 +38,8 @@ type Source struct {
 }
 
 // Sources returns the template directories used for cfg, in render order:
-// base, contracts, infra (unless NoInfra), then each active slot.
+// base, contracts, infra (unless NoInfra), terraform/<cloud> into
+// infra/terraform (when a cloud is set), then each active slot.
 func Sources(cfg domain.Config) []Source {
 	out := []Source{
 		{From: "base", To: ""},
@@ -46,6 +47,9 @@ func Sources(cfg domain.Config) []Source {
 	}
 	if !cfg.NoInfra {
 		out = append(out, Source{From: "infra", To: "infra"})
+	}
+	if cfg.HasCloud() {
+		out = append(out, Source{From: cfg.Cloud.TemplateDir(), To: "infra/terraform"})
 	}
 	for _, s := range cfg.ActiveSlots() {
 		out = append(out, Source{From: s.TemplateDir(), To: s.OutputDir()})
@@ -61,6 +65,8 @@ type Data struct {
 	Web       domain.Stack
 	Mobile    domain.Stack
 	Infra     bool
+	Cloud     domain.Cloud // Terraform target; "none" when unset
+	HasCloud  bool
 	HasAPI    bool
 	HasWeb    bool
 	HasMobile bool
@@ -76,6 +82,8 @@ func NewData(cfg domain.Config) Data {
 		Web:       cfg.Web,
 		Mobile:    cfg.Mobile,
 		Infra:     !cfg.NoInfra,
+		Cloud:     cfg.Cloud,
+		HasCloud:  cfg.HasCloud(),
 		HasAPI:    cfg.Has(domain.LayerAPI),
 		HasWeb:    cfg.Has(domain.LayerWeb),
 		HasMobile: cfg.Has(domain.LayerMobile),
@@ -113,7 +121,7 @@ func pascal(s string) string {
 }
 
 // Generator renders projects from a template filesystem laid out as
-// base/, contracts/, infra/, <layer>/<stack>/.
+// base/, contracts/, infra/, terraform/<cloud>/, <layer>/<stack>/.
 type Generator struct {
 	templates fs.FS
 }

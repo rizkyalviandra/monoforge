@@ -1,0 +1,98 @@
+variable "project" {
+  description = "Name prefix for every resource."
+  type        = string
+  default     = "[[ .Name ]]"
+
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9-]*$", var.project))
+    error_message = "project must be lowercase letters, digits and hyphens, starting with a letter."
+  }
+}
+
+variable "region" {
+  description = "AWS region."
+  type        = string
+  default     = "us-east-1"
+}
+
+variable "allowed_cidr_blocks" {
+  description = "CIDR blocks allowed to reach Postgres (5432) and the cache (6379). Empty allows none."
+  type        = list(string)
+  default     = []
+}
+
+variable "allowed_security_group_ids" {
+  description = "Security groups (for example your app's) allowed to reach Postgres and the cache."
+  type        = list(string)
+  default     = []
+}
+
+variable "deletion_protection" {
+  description = "Block deleting the database. Set to false (and apply) before `terraform destroy`."
+  type        = bool
+  default     = true
+}
+
+variable "skip_final_snapshot" {
+  description = "Skip the final database snapshot on destroy."
+  type        = bool
+  default     = false
+}
+
+# Postgres (RDS)
+
+variable "postgres_version" {
+  description = "PostgreSQL major version (minor versions upgrade automatically). Matches infra/docker-compose.yml."
+  type        = string
+  default     = "18"
+}
+
+variable "postgres_instance_class" {
+  description = "RDS instance class."
+  type        = string
+  default     = "db.t4g.micro"
+}
+
+variable "postgres_storage_gb" {
+  description = "Allocated storage in GiB (gp3)."
+  type        = number
+  default     = 20
+}
+
+variable "postgres_multi_az" {
+  description = "Run a standby in a second availability zone."
+  type        = bool
+  default     = false
+}
+
+variable "database_name" {
+  description = "Name of the application database."
+  type        = string
+  default     = "[[ .Name | snake ]]"
+}
+
+variable "database_username" {
+  description = "Master user name."
+  type        = string
+  default     = "app"
+}
+
+# Cache (ElastiCache for Valkey, Redis-compatible)
+
+variable "cache_engine_version" {
+  description = "Valkey version."
+  type        = string
+  default     = "9.1"
+}
+
+variable "cache_node_type" {
+  description = "ElastiCache node type."
+  type        = string
+  default     = "cache.t4g.micro"
+}
+
+variable "cache_nodes" {
+  description = "Number of cache nodes. 2 or more enables automatic failover across zones."
+  type        = number
+  default     = 1
+}

@@ -35,6 +35,12 @@ func fakeTemplates() fstest.MapFS {
 			m[dir+"/src/"+string(s)+".txt"] = &fstest.MapFile{Data: []byte(string(s))}
 		}
 	}
+	for _, c := range domain.Clouds() {
+		if c != domain.CloudNone {
+			m[c.TemplateDir()+"/main.tf.tmpl"] = &fstest.MapFile{Data: []byte("# [[ .Name ]] on [[ .Cloud ]]\n")}
+		}
+	}
+	m["base/cloud.txt.tmpl"] = &fstest.MapFile{Data: []byte("[[ if .HasCloud ]]cloud=[[ .Cloud ]][[ end ]]\n")}
 	m["api/go/go.mod.tmpl"] = &fstest.MapFile{Data: []byte("module [[ .Module ]]\n")}
 	return m
 }
@@ -55,6 +61,27 @@ func TestSources(t *testing.T) {
 				{From: "api/go", To: "apps/api"},
 				{From: "web/react", To: "apps/web"},
 				{From: "mobile/flutter", To: "apps/mobile"},
+			},
+		},
+		{
+			name: "cloud renders terraform after infra",
+			cfg:  domain.Config{API: domain.APIGo, Cloud: domain.CloudAWS},
+			want: []generator.Source{
+				{From: "base", To: ""},
+				{From: "contracts", To: "packages/contracts"},
+				{From: "infra", To: "infra"},
+				{From: "terraform/aws", To: "infra/terraform"},
+				{From: "api/go", To: "apps/api"},
+			},
+		},
+		{
+			name: "cloud none adds nothing",
+			cfg:  domain.Config{API: domain.APIGo, Cloud: domain.CloudNone},
+			want: []generator.Source{
+				{From: "base", To: ""},
+				{From: "contracts", To: "packages/contracts"},
+				{From: "infra", To: "infra"},
+				{From: "api/go", To: "apps/api"},
 			},
 		},
 		{
@@ -415,5 +442,46 @@ func writeFile(t *testing.T, p, content string) {
 	}
 	if err := os.WriteFile(p, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestRenderCloud(t *testing.T) {
+	tests := []struct {
+		name      string
+		cloud     domain.Cloud
+		wantTF    string // infra/terraform/main.tf content; empty means absent
+		wantCloud string // cloud.txt content; empty means absent
+	}{
+		{"aws", domain.CloudAWS, "# my-app on aws\n", "cloud=aws\n"},
+		{"digitalocean", domain.CloudDigitalOcean, "# my-app on digitalocean\n", "cloud=digitalocean\n"},
+		{"none", domain.CloudNone, "", ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg := domain.Config{Name: "my-app", API: domain.APIGo, Cloud: tt.cloud}.WithDefaults()
+			out := t.TempDir()
+			if _, err := generator.New(fakeTemplates()).Render(cfg, out); err != nil {
+				t.Fatal(err)
+			}
+			for rel, want := range map[string]string{"infra/terraform/main.tf": tt.wantTF, "cloud.txt": tt.wantCloud} {
+				got, err := os.ReadFile(filepath.Join(out, filepath.FromSlash(rel)))
+				if want == "" {
+					if !os.IsNotExist(err) {
+						t.Fatalf("%s should not exist (err=%v, content=%q)", rel, err, got)
+					}
+					continue
+				}
+				if err != nil {
+					t.Fatalf("%s: %v", rel, err)
+				}
+				if string(got) != want {
+					t.Errorf("%s = %q, want %q", rel, got, want)
+				}
+			}
+			entries, err := os.ReadDir(filepath.Join(out, "infra", "terraform"))
+			if tt.wantTF != "" && (err != nil || len(entries) != 1) {
+				t.Fatalf("infra/terraform must hold only the chosen cloud: %v %v", entries, err)
+			}
+		})
 	}
 }

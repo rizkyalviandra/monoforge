@@ -121,11 +121,15 @@ func read(t *testing.T, p string) string {
 // combination, for unrendered template actions. Actions in this repo always
 // open with "[[ " or "[[-"; TOML array tables ("[[bin]]", "[[package]]") never
 // have a space or dash there, so they are not reported.
+// Clouds rotate across combinations so terraform/<cloud> templates are
+// checked too.
 func TestNoLeftoverDelimiters(t *testing.T) {
 	g := generator.New(templates.FS)
-	for _, cfg := range domain.AllCombinations("my-app") {
+	clouds := domain.Clouds()
+	for i, cfg := range domain.AllCombinations("my-app") {
+		cfg.Cloud = clouds[i%len(clouds)]
 		cfg := cfg.WithDefaults()
-		t.Run(string(cfg.API)+"_"+string(cfg.Web)+"_"+string(cfg.Mobile), func(t *testing.T) {
+		t.Run(string(cfg.API)+"_"+string(cfg.Web)+"_"+string(cfg.Mobile)+"_"+string(cfg.Cloud), func(t *testing.T) {
 			t.Parallel()
 			out := t.TempDir()
 			if _, err := g.Render(cfg, out); err != nil {
@@ -257,12 +261,15 @@ var prerequisites = map[domain.Stack]string{
 }
 
 // TestReadmePrerequisitesFollowActiveSlots checks that the generated README
-// names the toolchain of every active stack and of no inactive one.
+// names the toolchain of every active stack and of no inactive one, and
+// Terraform only when a cloud is set (clouds rotate across combinations).
 func TestReadmePrerequisitesFollowActiveSlots(t *testing.T) {
 	g := generator.New(templates.FS)
-	for _, cfg := range domain.AllCombinations("my-app") {
+	clouds := domain.Clouds()
+	for i, cfg := range domain.AllCombinations("my-app") {
+		cfg.Cloud = clouds[i%len(clouds)]
 		cfg := cfg.WithDefaults()
-		t.Run(string(cfg.API)+"_"+string(cfg.Web)+"_"+string(cfg.Mobile), func(t *testing.T) {
+		t.Run(string(cfg.API)+"_"+string(cfg.Web)+"_"+string(cfg.Mobile)+"_"+string(cfg.Cloud), func(t *testing.T) {
 			t.Parallel()
 			out := t.TempDir()
 			if _, err := g.Render(cfg, out); err != nil {
@@ -281,8 +288,113 @@ func TestReadmePrerequisitesFollowActiveSlots(t *testing.T) {
 			if strings.Contains(readme, "Docker") == cfg.NoInfra {
 				t.Errorf("README Docker prerequisite does not match noInfra=%v", cfg.NoInfra)
 			}
+			if strings.Contains(readme, "Terraform") != cfg.HasCloud() {
+				t.Errorf("README Terraform prerequisite does not match cloud=%s", cfg.Cloud)
+			}
+			if strings.Contains(readme, "\n\n\n") {
+				t.Error("README contains runs of blank lines left by conditionals")
+			}
 			if !strings.Contains(readme, "docs/guide.md") {
 				t.Error("README does not link the monoforge user guide")
+			}
+		})
+	}
+}
+
+// terraformFiles lists what every cloud renders into infra/terraform.
+var terraformFiles = []string{
+	"README.md", "main.tf", "outputs.tf", "terraform.tfvars.example", "variables.tf", "versions.tf",
+}
+
+// TestTerraformFollowsCloud renders each cloud and checks that infra/terraform
+// holds exactly that cloud's files, and that the root Taskfile, .gitignore and
+// README mention Terraform only when a cloud is set.
+func TestTerraformFollowsCloud(t *testing.T) {
+	providers := map[domain.Cloud]string{
+		domain.CloudAWS:          `source  = "hashicorp/aws"`,
+		domain.CloudDigitalOcean: `source  = "digitalocean/digitalocean"`,
+	}
+	tests := []struct {
+		cloud domain.Cloud
+		files []string
+	}{
+		{domain.CloudAWS, terraformFiles},
+		{domain.CloudDigitalOcean, terraformFiles},
+		{domain.CloudNone, nil},
+	}
+	g := generator.New(templates.FS)
+	for _, tt := range tests {
+		t.Run(string(tt.cloud), func(t *testing.T) {
+			t.Parallel()
+			cfg := domain.Config{Name: "my-app", API: domain.APIGo, Web: domain.WebReact, Mobile: domain.None, Cloud: tt.cloud}.WithDefaults()
+			if err := cfg.Validate(); err != nil {
+				t.Fatal(err)
+			}
+			out := t.TempDir()
+			if _, err := g.Render(cfg, out); err != nil {
+				t.Fatal(err)
+			}
+			dir := filepath.Join(out, "infra", "terraform")
+			var got []string
+			err := filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
+				if err != nil || d.IsDir() {
+					return err
+				}
+				rel, err := filepath.Rel(dir, p)
+				if err != nil {
+					return err
+				}
+				got = append(got, filepath.ToSlash(rel))
+				body := read(t, p)
+				// HCL indexing ("ports[p[0]]") is not a template action.
+				for _, delim := range []string{"[[ ", "[[-", " ]]", "-]]"} {
+					if strings.Contains(body, delim) {
+						t.Errorf("%s: leftover template delimiter %q", rel, delim)
+					}
+				}
+				for other, marker := range providers {
+					if want := other == tt.cloud; !want && strings.Contains(body, marker) {
+						t.Errorf("%s: contains %s provider", rel, other)
+					}
+				}
+				return nil
+			})
+			if tt.files == nil {
+				if !errors.Is(err, fs.ErrNotExist) {
+					t.Fatalf("cloud=none: infra/terraform exists (err=%v)", err)
+				}
+			} else if err != nil {
+				t.Fatal(err)
+			}
+			if strings.Join(got, ",") != strings.Join(tt.files, ",") {
+				t.Errorf("infra/terraform files = %v, want %v", got, tt.files)
+			}
+			if tt.files != nil {
+				versions := read(t, filepath.Join(dir, "versions.tf"))
+				if !strings.Contains(versions, providers[tt.cloud]) {
+					t.Errorf("versions.tf does not pin the %s provider", tt.cloud)
+				}
+				if !strings.Contains(read(t, filepath.Join(dir, "variables.tf")), `default     = "my-app"`) {
+					t.Error("variables.tf project does not default to the project name")
+				}
+			}
+			has := cfg.HasCloud()
+			checks := []struct{ file, marker string }{
+				{"Taskfile.yml", "terraform -chdir=infra/terraform init"},
+				{"Taskfile.yml", "terraform -chdir=infra/terraform plan"},
+				{"Taskfile.yml", "terraform -chdir=infra/terraform apply"},
+				{".gitignore", "\n*.tfstate\n"},
+				{".gitignore", "\n*.tfvars\n!*.tfvars.example\n"},
+				{".gitignore", "\n.terraform/\n"},
+				{"README.md", "## Cloud infrastructure"},
+			}
+			for _, c := range checks {
+				if got := strings.Contains(read(t, filepath.Join(out, c.file)), c.marker); got != has {
+					t.Errorf("%s contains %q: %v, want %v", c.file, c.marker, got, has)
+				}
+			}
+			if taskfile := read(t, filepath.Join(out, "Taskfile.yml")); !strings.Contains(taskfile, "infra:up:") {
+				t.Error("Taskfile.yml lost the local infra tasks")
 			}
 		})
 	}

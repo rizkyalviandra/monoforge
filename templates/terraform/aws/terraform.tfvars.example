@@ -1,0 +1,15 @@
+# Copy to terraform.tfvars (git-ignored) and adjust.
+
+region = "us-east-1"
+
+# Who may connect. Nothing can reach Postgres or the cache until one of these is set.
+allowed_cidr_blocks        = ["172.31.0.0/16"] # the default VPC's CIDR
+allowed_security_group_ids = []                # for example your app's security group
+
+# Production: keep deletion protection on and consider a standby.
+deletion_protection = true
+postgres_multi_az   = false
+cache_nodes         = 1
+
+postgres_instance_class = "db.t4g.micro"
+cache_node_type         = "cache.t4g.micro"

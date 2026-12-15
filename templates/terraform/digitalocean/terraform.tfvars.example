@@ -1,0 +1,17 @@
+# Copy to terraform.tfvars (git-ignored) and adjust.
+
+region = "nyc3"
+
+# Resources tagged with the project name may always connect. Add more here,
+# for example your own IP to run migrations from your machine.
+trusted_sources = [
+  # { type = "ip_addr", value = "203.0.113.10" },
+  # { type = "app", value = "<app platform app id>" },
+]
+
+# Production: 2 or 3 nodes add standbys.
+postgres_nodes = 1
+cache_nodes    = 1
+
+postgres_size = "db-s-1vcpu-1gb"
+cache_size    = "db-s-1vcpu-1gb"
