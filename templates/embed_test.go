@@ -313,6 +313,7 @@ func TestTerraformFollowsCloud(t *testing.T) {
 	providers := map[domain.Cloud]string{
 		domain.CloudAWS:          `source  = "hashicorp/aws"`,
 		domain.CloudDigitalOcean: `source  = "digitalocean/digitalocean"`,
+		domain.CloudGCP:          `source  = "hashicorp/google"`,
 	}
 	tests := []struct {
 		cloud domain.Cloud
@@ -320,6 +321,7 @@ func TestTerraformFollowsCloud(t *testing.T) {
 	}{
 		{domain.CloudAWS, terraformFiles},
 		{domain.CloudDigitalOcean, terraformFiles},
+		{domain.CloudGCP, terraformFiles},
 		{domain.CloudNone, nil},
 	}
 	g := generator.New(templates.FS)
@@ -391,6 +393,18 @@ func TestTerraformFollowsCloud(t *testing.T) {
 			for _, c := range checks {
 				if got := strings.Contains(read(t, filepath.Join(out, c.file)), c.marker); got != has {
 					t.Errorf("%s contains %q: %v, want %v", c.file, c.marker, got, has)
+				}
+			}
+			// The root README names the chosen cloud, and only that one.
+			names := map[domain.Cloud]string{
+				domain.CloudAWS:          "on AWS",
+				domain.CloudDigitalOcean: "on DigitalOcean",
+				domain.CloudGCP:          "on Google Cloud",
+			}
+			readme := read(t, filepath.Join(out, "README.md"))
+			for c, name := range names {
+				if got, want := strings.Contains(readme, name), c == tt.cloud; got != want {
+					t.Errorf("README.md contains %q: %v, want %v", name, got, want)
 				}
 			}
 			if taskfile := read(t, filepath.Join(out, "Taskfile.yml")); !strings.Contains(taskfile, "infra:up:") {

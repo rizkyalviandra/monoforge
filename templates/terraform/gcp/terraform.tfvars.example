@@ -1,0 +1,15 @@
+# Copy to terraform.tfvars (git-ignored) and adjust.
+
+project_id = "my-gcp-project"
+region     = "us-central1"
+
+# Only resources in this VPC subnet can reach Postgres and the cache.
+subnet_cidr = "10.10.0.0/24"
+
+# Production: keep deletion protection on and consider a standby and a replica.
+deletion_protection        = true
+postgres_high_availability = false
+cache_replicas             = 0
+
+postgres_tier   = "db-custom-1-3840"
+cache_node_type = "SHARED_CORE_NANO"
