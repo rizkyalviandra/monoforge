@@ -54,7 +54,7 @@ monoforge new shop --api go --web react --mobile flutter --git
 | `--dir` | Output folder (default `./<name>`) |
 | `--git` | Run `git init` (needed for the git hooks) |
 | `--no-infra` | Skip `infra/` (local Postgres + Redis) |
-| `--cloud` | `aws`, `digitalocean` or `none` (default): Terraform for managed Postgres + Redis in `infra/terraform`. Not with `--no-infra` |
+| `--cloud` | `aws`, `digitalocean`, `gcp` or `none` (default): Terraform for managed Postgres + Redis in `infra/terraform`. Not with `--no-infra` |
 | `--module` | Go module path for `apps/api` (Go only; default `example.com/<name>/apps/api`) |
 | `--force` | Write into a non-empty folder, overwriting only files with the same name |
 | `--yes` | Never ask; layers you did not set become `none` (use in scripts and CI) |
