@@ -61,6 +61,9 @@ func fields(cfg *domain.Config, m Missing) []huh.Field {
 			Title("Initialize a git repository?").
 			Value(&cfg.Git))
 	}
+	if m.Cloud {
+		fs = append(fs, cloudSelect(&cfg.Cloud))
+	}
 	return fs
 }
 
@@ -74,4 +77,20 @@ func slotSelect(title string, l domain.Layer, v *domain.Stack) *huh.Select[domai
 		opts = append(opts, huh.NewOption(string(s), s))
 	}
 	return huh.NewSelect[domain.Stack]().Title(title).Options(opts...).Value(v)
+}
+
+// cloudSelect offers every Terraform target; an unset value starts on none.
+func cloudSelect(v *domain.Cloud) *huh.Select[domain.Cloud] {
+	if *v == "" {
+		*v = domain.CloudNone
+	}
+	opts := make([]huh.Option[domain.Cloud], 0, len(domain.Clouds()))
+	for _, c := range domain.Clouds() {
+		opts = append(opts, huh.NewOption(string(c), c))
+	}
+	return huh.NewSelect[domain.Cloud]().
+		Title("Cloud (infra/terraform)").
+		Description("Terraform for managed Postgres + Redis; none skips it").
+		Options(opts...).
+		Value(v)
 }

@@ -3,11 +3,13 @@ package cli
 import (
 	"bytes"
 	"errors"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/fstest"
 	"testing/iotest"
 
 	"github.com/charmbracelet/huh"
@@ -32,7 +34,10 @@ func newHarness(interactive bool) *harness {
 		Stdout:      h.out,
 		Stderr:      h.err,
 		Interactive: interactive,
-		Templates:   templates.FS,
+		Templates: terraformStubFS{base: templates.FS, tf: fstest.MapFS{
+			"terraform/aws/main.tf":          {Data: []byte("# aws\n")},
+			"terraform/digitalocean/main.tf": {Data: []byte("# digitalocean\n")},
+		}},
 		Prompt: func(cfg *domain.Config, m Missing) error {
 			h.prompted = &m
 			if h.promptFunc != nil {
@@ -189,6 +194,7 @@ func TestRunInteractive(t *testing.T) {
 		wantPrompt  *Missing
 		wantCode    int
 		wantStderr  string
+		wantStdout  string
 		wantGitRuns int
 		gitErr      error
 	}{
@@ -199,7 +205,7 @@ func TestRunInteractive(t *testing.T) {
 				cfg.Web = domain.WebSvelte
 				return nil
 			},
-			wantPrompt: &Missing{Dir: true, Web: true, Mobile: true},
+			wantPrompt: &Missing{Dir: true, Web: true, Mobile: true, Cloud: true},
 		},
 		{
 			name: "prompt supplies everything",
@@ -208,7 +214,7 @@ func TestRunInteractive(t *testing.T) {
 				cfg.Name, cfg.API, cfg.Git = "from-prompt", domain.APIRust, true
 				return nil
 			},
-			wantPrompt:  &Missing{Name: true, Dir: true, API: true, Web: true, Mobile: true, Git: true},
+			wantPrompt:  &Missing{Name: true, Dir: true, API: true, Web: true, Mobile: true, Git: true, Cloud: true},
 			wantGitRuns: 1,
 		},
 		{
@@ -218,14 +224,43 @@ func TestRunInteractive(t *testing.T) {
 		},
 		{
 			name:       "nothing missing skips prompt",
-			args:       []string{"new", "my-app", "--api", "go", "--web", "none", "--mobile", "none", "--git=false"},
+			args:       []string{"new", "my-app", "--api", "go", "--web", "none", "--mobile", "none", "--git=false", "--cloud", "none"},
 			wantPrompt: nil,
+		},
+		{
+			name:       "--cloud given is not asked",
+			args:       []string{"new", "my-app", "--api", "go", "--web", "none", "--mobile", "none", "--git=false", "--cloud", "aws"},
+			wantPrompt: nil,
+		},
+		{
+			name:       "--no-infra skips the cloud question",
+			args:       []string{"new", "my-app", "--api", "go", "--web", "none", "--mobile", "none", "--git=false", "--no-infra"},
+			wantPrompt: nil,
+		},
+		{
+			name: "only cloud missing is asked",
+			args: []string{"new", "my-app", "--api", "go", "--web", "none", "--mobile", "none", "--git=false"},
+			prompt: func(cfg *domain.Config, _ Missing) error {
+				cfg.Cloud = domain.CloudDigitalOcean
+				return nil
+			},
+			wantPrompt: &Missing{Cloud: true},
+			wantStdout: "task infra:init",
+		},
+		{
+			name: "--no-infra drops cloud from the asked fields",
+			args: []string{"new", "my-app", "--api", "go", "--git=false", "--no-infra"},
+			prompt: func(cfg *domain.Config, _ Missing) error {
+				cfg.Web = domain.WebSvelte
+				return nil
+			},
+			wantPrompt: &Missing{Dir: true, Web: true, Mobile: true},
 		},
 		{
 			name:       "abort",
 			args:       []string{"new"},
 			prompt:     func(*domain.Config, Missing) error { return ErrAborted },
-			wantPrompt: &Missing{Name: true, Dir: true, API: true, Web: true, Mobile: true, Git: true},
+			wantPrompt: &Missing{Name: true, Dir: true, API: true, Web: true, Mobile: true, Git: true, Cloud: true},
 			wantCode:   ExitAborted,
 			wantStderr: "Aborted.",
 		},
@@ -233,7 +268,7 @@ func TestRunInteractive(t *testing.T) {
 			name:       "prompt error",
 			args:       []string{"new"},
 			prompt:     func(*domain.Config, Missing) error { return errors.New("tty gone") },
-			wantPrompt: &Missing{Name: true, Dir: true, API: true, Web: true, Mobile: true, Git: true},
+			wantPrompt: &Missing{Name: true, Dir: true, API: true, Web: true, Mobile: true, Git: true, Cloud: true},
 			wantCode:   ExitError,
 			wantStderr: "tty gone",
 		},
@@ -251,10 +286,9 @@ func TestRunInteractive(t *testing.T) {
 			h := newHarness(true)
 			h.gitErr = tt.gitErr
 			h.promptFunc = func(cfg *domain.Config, m Missing) error {
-				if !m.Dir {
-					return nil
+				if m.Dir {
+					cfg.Dir = dir
 				}
-				cfg.Dir = dir
 				if tt.prompt != nil {
 					return tt.prompt(cfg, m)
 				}
@@ -282,6 +316,9 @@ func TestRunInteractive(t *testing.T) {
 			if tt.wantGitRuns > 0 && h.gitDirs[0] != dir {
 				t.Fatalf("git ran in %q, want %q", h.gitDirs[0], dir)
 			}
+			if tt.wantStdout != "" && !strings.Contains(h.out.String(), tt.wantStdout) {
+				t.Fatalf("stdout missing %q:\n%s", tt.wantStdout, h.out)
+			}
 			if tt.wantStderr != "" && !strings.Contains(h.err.String(), tt.wantStderr) {
 				t.Fatalf("stderr missing %q:\n%s", tt.wantStderr, h.err)
 			}
@@ -301,6 +338,18 @@ func TestHuhPromptAccessible(t *testing.T) {
 			missing: Missing{Name: true, Dir: true, API: true, Web: true, Mobile: true, Git: true},
 			input:   "Bad Name\nmy-app\nout\n1\n7\n2\ny\n",
 			want:    domain.Config{Name: "my-app", Dir: "out", API: domain.APIGo, Web: domain.WebNone, Mobile: domain.MobileReactNative, Git: true},
+		},
+		{
+			name:    "all fields with cloud",
+			missing: Missing{Name: true, Dir: true, API: true, Web: true, Mobile: true, Git: true, Cloud: true},
+			input:   "my-app\nout\n1\n7\n2\nn\n2\n",
+			want:    domain.Config{Name: "my-app", Dir: "out", API: domain.APIGo, Web: domain.WebNone, Mobile: domain.MobileReactNative, Cloud: domain.CloudDigitalOcean},
+		},
+		{
+			name:    "only cloud, last option none",
+			missing: Missing{Cloud: true},
+			input:   "3\n",
+			want:    domain.Config{Name: "keep", Cloud: domain.CloudNone},
 		},
 		{
 			name:    "only web",
@@ -393,5 +442,88 @@ func TestDefaultEnvAndMain(t *testing.T) {
 	os.Args = []string{"monoforge", "--help"}
 	if code := Main("test"); code != ExitOK {
 		t.Fatalf("Main(--help) = %d", code)
+	}
+}
+
+// terraformStubFS serves terraform/<cloud> from a stub so the CLI tests do not
+// depend on the real Terraform templates; everything else is the embedded FS.
+type terraformStubFS struct{ base, tf fs.FS }
+
+func (f terraformStubFS) Open(name string) (fs.File, error) {
+	if name == "terraform" || strings.HasPrefix(name, "terraform/") {
+		return f.tf.Open(name)
+	}
+	return f.base.Open(name)
+}
+
+func TestRunCloud(t *testing.T) {
+	tests := []struct {
+		name      string
+		args      []string
+		wantCode  int
+		wantCloud bool // summary mentions infra/terraform and the infra:* tasks
+		wantErr   []string
+	}{
+		{name: "aws", args: []string{"--cloud", "aws"}, wantCloud: true},
+		{name: "digitalocean", args: []string{"--cloud", "digitalocean"}, wantCloud: true},
+		{name: "none", args: []string{"--cloud", "none"}},
+		{name: "unset", args: nil},
+		{name: "none with --no-infra", args: []string{"--cloud", "none", "--no-infra"}},
+		{
+			name:     "invalid",
+			args:     []string{"--cloud", "gcp"},
+			wantCode: ExitError,
+			wantErr:  []string{"invalid cloud", `--cloud "gcp"`, "aws, digitalocean, none", "Example:\n  monoforge new my-app --api go --cloud aws"},
+		},
+		{
+			name:     "conflicts with --no-infra",
+			args:     []string{"--cloud", "aws", "--no-infra"},
+			wantCode: ExitError,
+			wantErr:  []string{"--cloud cannot be combined with --no-infra", "Example:\n  monoforge new my-app --api go --cloud aws"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := filepath.Join(t.TempDir(), "proj")
+			h := newHarness(false)
+			args := append([]string{"new", "my-app", "--dir", dir, "--api", "go"}, tt.args...)
+			if code := h.run(args...); code != tt.wantCode {
+				t.Fatalf("exit = %d, want %d\nstderr: %s", code, tt.wantCode, h.err)
+			}
+			for _, s := range tt.wantErr {
+				if !strings.Contains(h.err.String(), s) {
+					t.Errorf("stderr missing %q:\n%s", s, h.err)
+				}
+			}
+			if tt.wantCode != ExitOK {
+				return
+			}
+			out := h.out.String()
+			for _, s := range []string{"infra/terraform", "task infra:init", "task infra:plan", "task infra:apply"} {
+				if got := strings.Contains(out, s); got != tt.wantCloud {
+					t.Errorf("stdout contains %q = %v, want %v:\n%s", s, got, tt.wantCloud, out)
+				}
+			}
+			_, err := os.Stat(filepath.Join(dir, "infra", "terraform", "main.tf"))
+			if got := err == nil; got != tt.wantCloud {
+				t.Errorf("infra/terraform/main.tf exists = %v, want %v", got, tt.wantCloud)
+			}
+		})
+	}
+}
+
+func TestExampleFor(t *testing.T) {
+	tests := []struct {
+		err  error
+		want string
+	}{
+		{domain.ErrInvalidCloud, exampleCloudCmd},
+		{domain.ErrCloudWithoutInfra, exampleCloudCmd},
+		{ErrNameRequired, exampleCmd},
+	}
+	for _, tt := range tests {
+		if got := exampleFor(tt.err); got != tt.want {
+			t.Errorf("exampleFor(%v) = %q, want %q", tt.err, got, tt.want)
+		}
 	}
 }
