@@ -232,26 +232,27 @@ The connection strings (`DATABASE_URL`, `REDIS_URL`) are in `.env`. The API temp
 
 ### Cloud (`--cloud`)
 
-With `--cloud aws` or `--cloud digitalocean`, `infra/terraform/` holds the managed equivalents of the local services, for one cloud:
+With `--cloud aws`, `--cloud digitalocean` or `--cloud gcp`, `infra/terraform/` holds the managed equivalents of the local services, for one cloud:
 
 | Cloud | Postgres | Cache |
 |---|---|---|
 | `aws` | RDS PostgreSQL 18 | ElastiCache for Valkey |
 | `digitalocean` | Managed PostgreSQL 18 | Managed Valkey |
+| `gcp` | Cloud SQL for PostgreSQL 18 | Memorystore for Valkey |
 
-Both clouds run Valkey rather than Redis: AWS ElastiCache's Redis engine stops at 7.x, and DigitalOcean replaced Managed Redis with Valkey. Valkey speaks the Redis protocol, so `REDIS_URL` and the Redis client libraries work unchanged.
+Every cloud runs Valkey rather than Redis: AWS ElastiCache's Redis engine stops at 7.x, DigitalOcean replaced Managed Redis with Valkey, and Memorystore for Valkey is Google Cloud's current managed cache. Valkey speaks the Redis protocol, so `REDIS_URL` and the Redis client libraries work unchanged.
 
 The scope is the data layer only. Terraform does not deploy the apps; where they run is your choice.
 
 Defaults lean towards safety:
 
-- **No access until you allow it.** The AWS security group starts with no inbound rules (`allowed_cidr_blocks`, `allowed_security_group_ids`). On DigitalOcean, only resources carrying the project tag can connect, plus any `trusted_sources` you add.
-- **Private and encrypted.** RDS is not publicly accessible, and storage and cache are encrypted; the AWS cache also requires TLS and an auth token.
-- **Hard to delete by accident.** AWS turns on `deletion_protection`. DigitalOcean has no such setting, so `infra/terraform/main.tf` includes a commented `prevent_destroy` you can turn on.
-- **No secrets in the repo.** AWS passwords come from `random_password`; DigitalOcean generates its own. `database_url` and `redis_url` are sensitive outputs: read them with `terraform output -raw database_url`.
-- **Local state** by default. `versions.tf` has a commented remote backend (S3, or DigitalOcean Spaces) to switch to before a team shares the stack. `.gitignore` keeps state files and `*.tfvars` out of git.
+- **No access until you allow it.** The AWS security group starts with no inbound rules (`allowed_cidr_blocks`, `allowed_security_group_ids`). On DigitalOcean, only resources carrying the project tag can connect, plus any `trusted_sources` you add. On Google Cloud, both services sit on a new private VPC with no public address; apps must run in that VPC (for example Cloud Run with Direct VPC egress).
+- **Private and encrypted.** RDS is not publicly accessible, and storage and cache are encrypted; the AWS cache also requires TLS and an auth token. Memorystore for Valkey supports only IAM authentication, so the Google Cloud cache has no password and relies on the private network, with TLS.
+- **Hard to delete by accident.** AWS and Google Cloud turn on deletion protection (`deletion_protection`). DigitalOcean has no such setting, so `infra/terraform/main.tf` includes a commented `prevent_destroy` you can turn on.
+- **No secrets in the repo.** AWS and Cloud SQL passwords come from `random_password`; DigitalOcean generates its own. `database_url` and `redis_url` are sensitive outputs: read them with `terraform output -raw database_url`.
+- **Local state** by default. `versions.tf` has a commented remote backend (S3, DigitalOcean Spaces, or Cloud Storage) to switch to before a team shares the stack. `.gitignore` keeps state files and `*.tfvars` out of git.
 
-`task infra:init`, `task infra:plan` and `task infra:apply` run Terraform in `infra/terraform/`. Copy `terraform.tfvars.example` to `terraform.tfvars` and set at least the access variables before applying. `apply` creates billable resources.
+`task infra:init`, `task infra:plan` and `task infra:apply` run Terraform in `infra/terraform/`. Copy `terraform.tfvars.example` to `terraform.tfvars` and set at least the access variables (and `project_id` on Google Cloud) before applying. `apply` creates billable resources.
 
 ## 9. Quality gates
 

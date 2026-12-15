@@ -37,6 +37,7 @@ func newHarness(interactive bool) *harness {
 		Templates: terraformStubFS{base: templates.FS, tf: fstest.MapFS{
 			"terraform/aws/main.tf":          {Data: []byte("# aws\n")},
 			"terraform/digitalocean/main.tf": {Data: []byte("# digitalocean\n")},
+			"terraform/gcp/main.tf":          {Data: []byte("# gcp\n")},
 		}},
 		Prompt: func(cfg *domain.Config, m Missing) error {
 			h.prompted = &m
@@ -346,9 +347,15 @@ func TestHuhPromptAccessible(t *testing.T) {
 			want:    domain.Config{Name: "my-app", Dir: "out", API: domain.APIGo, Web: domain.WebNone, Mobile: domain.MobileReactNative, Cloud: domain.CloudDigitalOcean},
 		},
 		{
-			name:    "only cloud, last option none",
+			name:    "only cloud, gcp",
 			missing: Missing{Cloud: true},
 			input:   "3\n",
+			want:    domain.Config{Name: "keep", Cloud: domain.CloudGCP},
+		},
+		{
+			name:    "only cloud, last option none",
+			missing: Missing{Cloud: true},
+			input:   "4\n",
 			want:    domain.Config{Name: "keep", Cloud: domain.CloudNone},
 		},
 		{
@@ -466,14 +473,15 @@ func TestRunCloud(t *testing.T) {
 	}{
 		{name: "aws", args: []string{"--cloud", "aws"}, wantCloud: true},
 		{name: "digitalocean", args: []string{"--cloud", "digitalocean"}, wantCloud: true},
+		{name: "gcp", args: []string{"--cloud", "gcp"}, wantCloud: true},
 		{name: "none", args: []string{"--cloud", "none"}},
 		{name: "unset", args: nil},
 		{name: "none with --no-infra", args: []string{"--cloud", "none", "--no-infra"}},
 		{
 			name:     "invalid",
-			args:     []string{"--cloud", "gcp"},
+			args:     []string{"--cloud", "heroku"},
 			wantCode: ExitError,
-			wantErr:  []string{"invalid cloud", `--cloud "gcp"`, "aws, digitalocean, none", "Example:\n  monoforge new my-app --api go --cloud aws"},
+			wantErr:  []string{"invalid cloud", `--cloud "heroku"`, "aws, digitalocean, gcp, none", "Example:\n  monoforge new my-app --api go --cloud aws"},
 		},
 		{
 			name:     "conflicts with --no-infra",

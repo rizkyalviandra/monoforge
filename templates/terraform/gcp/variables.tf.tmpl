@@ -1,0 +1,91 @@
+variable "project" {
+  description = "Name prefix for every resource."
+  type        = string
+  default     = "[[ .Name ]]"
+
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9-]*$", var.project))
+    error_message = "project must be lowercase letters, digits and hyphens, starting with a letter."
+  }
+}
+
+variable "project_id" {
+  description = "Google Cloud project ID to create the resources in."
+  type        = string
+}
+
+variable "region" {
+  description = "Google Cloud region."
+  type        = string
+  default     = "us-central1"
+}
+
+variable "subnet_cidr" {
+  description = "CIDR of the subnet the apps and the cache endpoints use. Only resources in this VPC can connect."
+  type        = string
+  default     = "10.10.0.0/24"
+}
+
+variable "deletion_protection" {
+  description = "Block deleting the database. Set to false (and apply) before `terraform destroy`."
+  type        = bool
+  default     = true
+}
+
+# Postgres (Cloud SQL)
+
+variable "postgres_version" {
+  description = "Cloud SQL database version. Matches infra/docker-compose.yml."
+  type        = string
+  default     = "POSTGRES_18"
+}
+
+variable "postgres_tier" {
+  description = "Cloud SQL machine type (Enterprise edition)."
+  type        = string
+  default     = "db-custom-1-3840"
+}
+
+variable "postgres_disk_gb" {
+  description = "Initial SSD size in GB; it grows automatically."
+  type        = number
+  default     = 10
+}
+
+variable "postgres_high_availability" {
+  description = "Run a standby in a second zone (REGIONAL availability)."
+  type        = bool
+  default     = false
+}
+
+variable "database_name" {
+  description = "Name of the application database."
+  type        = string
+  default     = "[[ .Name | snake ]]"
+}
+
+variable "database_username" {
+  description = "Application user name."
+  type        = string
+  default     = "app"
+}
+
+# Cache (Memorystore for Valkey, Redis-compatible)
+
+variable "cache_engine_version" {
+  description = "Valkey version."
+  type        = string
+  default     = "VALKEY_9_0"
+}
+
+variable "cache_node_type" {
+  description = "Memorystore node type."
+  type        = string
+  default     = "SHARED_CORE_NANO"
+}
+
+variable "cache_replicas" {
+  description = "Replicas per shard. 1 or more keeps a copy in another zone."
+  type        = number
+  default     = 0
+}
