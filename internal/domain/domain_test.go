@@ -106,6 +106,14 @@ func TestConfigValidate(t *testing.T) {
 		{"api value in web layer", func(c *domain.Config) { c.Web = domain.Stack("go") }, domain.ErrInvalidSlot},
 		{"bad module", func(c *domain.Config) { c.Module = "a//b" }, domain.ErrInvalidModule},
 		{"good module", func(c *domain.Config) { c.Module = "github.com/acme/x" }, nil},
+		{"cloud aws", func(c *domain.Config) { c.Cloud = domain.CloudAWS }, nil},
+		{"cloud digitalocean", func(c *domain.Config) { c.Cloud = domain.CloudDigitalOcean }, nil},
+		{"cloud none", func(c *domain.Config) { c.Cloud = domain.CloudNone }, nil},
+		{"cloud empty", func(c *domain.Config) { c.Cloud = "" }, nil},
+		{"bad cloud", func(c *domain.Config) { c.Cloud = "heroku" }, domain.ErrInvalidCloud},
+		{"cloud is case sensitive", func(c *domain.Config) { c.Cloud = "AWS" }, domain.ErrInvalidCloud},
+		{"cloud with no-infra", func(c *domain.Config) { c.Cloud, c.NoInfra = domain.CloudAWS, true }, domain.ErrCloudWithoutInfra},
+		{"cloud none with no-infra", func(c *domain.Config) { c.Cloud, c.NoInfra = domain.CloudNone, true }, nil},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -134,12 +142,12 @@ func TestWithDefaults(t *testing.T) {
 		{
 			name: "fills empty fields",
 			in:   domain.Config{Name: "shop"},
-			want: domain.Config{Name: "shop", Dir: "shop", Module: "example.com/shop/apps/api", API: domain.APINone, Web: domain.WebNone, Mobile: domain.MobileNone},
+			want: domain.Config{Name: "shop", Dir: "shop", Module: "example.com/shop/apps/api", API: domain.APINone, Web: domain.WebNone, Mobile: domain.MobileNone, Cloud: domain.CloudNone},
 		},
 		{
 			name: "keeps explicit fields",
-			in:   domain.Config{Name: "shop", Dir: "x/y", Module: "github.com/a/b", API: domain.APIRust, Web: domain.WebNuxt, Mobile: domain.MobileReactNative},
-			want: domain.Config{Name: "shop", Dir: "x/y", Module: "github.com/a/b", API: domain.APIRust, Web: domain.WebNuxt, Mobile: domain.MobileReactNative},
+			in:   domain.Config{Name: "shop", Dir: "x/y", Module: "github.com/a/b", API: domain.APIRust, Web: domain.WebNuxt, Mobile: domain.MobileReactNative, Cloud: domain.CloudAWS},
+			want: domain.Config{Name: "shop", Dir: "x/y", Module: "github.com/a/b", API: domain.APIRust, Web: domain.WebNuxt, Mobile: domain.MobileReactNative, Cloud: domain.CloudAWS},
 		},
 	}
 	for _, tt := range tests {
@@ -241,4 +249,53 @@ func repeat(s string, n int) string {
 		out += s
 	}
 	return out
+}
+
+func TestClouds(t *testing.T) {
+	got := domain.Clouds()
+	want := []domain.Cloud{domain.CloudAWS, domain.CloudDigitalOcean, domain.CloudNone}
+	if len(got) != len(want) {
+		t.Fatalf("Clouds() = %v, want %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("Clouds()[%d] = %q, want %q", i, got[i], want[i])
+		}
+	}
+	got[0] = "mutated"
+	if domain.Clouds()[0] != domain.CloudAWS {
+		t.Fatal("Clouds() must return a copy")
+	}
+}
+
+func TestHasCloud(t *testing.T) {
+	tests := []struct {
+		cloud domain.Cloud
+		want  bool
+	}{
+		{domain.CloudAWS, true},
+		{domain.CloudDigitalOcean, true},
+		{domain.CloudNone, false},
+		{"", false},
+	}
+	for _, tt := range tests {
+		if got := (domain.Config{Cloud: tt.cloud}).HasCloud(); got != tt.want {
+			t.Errorf("HasCloud(%q) = %v, want %v", tt.cloud, got, tt.want)
+		}
+	}
+}
+
+func TestCloudTemplateDir(t *testing.T) {
+	tests := []struct {
+		cloud domain.Cloud
+		want  string
+	}{
+		{domain.CloudAWS, "terraform/aws"},
+		{domain.CloudDigitalOcean, "terraform/digitalocean"},
+	}
+	for _, tt := range tests {
+		if got := tt.cloud.TemplateDir(); got != tt.want {
+			t.Errorf("%q.TemplateDir() = %q, want %q", tt.cloud, got, tt.want)
+		}
+	}
 }

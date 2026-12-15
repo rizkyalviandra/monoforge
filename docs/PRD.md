@@ -43,18 +43,25 @@ Minimal satu slot harus aktif (semua `none` ditolak). Total kombinasi valid: 3 Ã
 - **Root & Task Orchestrator:** Konfigurasi workspace & task seragam (`dev`, `test`, `lint`, `build`) di root dan tiap slot aktif berbasis **Taskfile** (root `Taskfile.yml` meng-include Taskfile tiap slot aktif; JS memakai **pnpm** workspace).
 - **Shared Contracts (`packages/contracts`):** Wadah definisi kontrak API (seperti OpenAPI/schema) serta skrip/task generasi SDK atau tipe untuk konsumen web/mobile.
 - **Infrastruktur Lokal (`infra/docker-compose.yml`):** Definisi layanan pendukung lokal (seperti database dan cache) yang terpisah dari kode aplikasi.
+- **Infrastruktur Cloud (`infra/terraform/`, opt-in):** Konfigurasi Terraform untuk padanan _managed_ dari layanan lokal (Postgres + Redis) pada satu cloud pilihan via `--cloud`:
+  - `aws`: RDS PostgreSQL + ElastiCache Redis
+  - `digitalocean`: Managed PostgreSQL + Managed Valkey/Redis
+  - `none` (default): tidak ada Terraform
+
+  Cakupannya hanya data layer (database + cache), bukan compute untuk aplikasi. State default lokal (contoh backend remote disertakan sebagai komentar), password dibuat lewat `random_password` dengan output `sensitive`, tanpa secret yang di-hardcode. `--cloud` tidak boleh digabung dengan `--no-infra`. Provider lain (GCP, Azure) menyusul dengan pola folder yang sama.
 
 ### 4.3 Mode Eksekusi CLI & Lintas OS
 
 - **Interactive Mode (TUI / Prompt):** Memandu pengguna memilih nama proyek, lokasi output, serta slot `mobile`, `api`, dan `web` secara visual.
-- **Non-Interactive Mode (Flags):** Mendukung otomatisasi via flag/argumen (`--name`, `--dir`, `--mobile`, `--api`, `--web`, `--module`, `--git`, `--no-infra`, `--force`, `--yes`) untuk skrip atau CI.
+- **Non-Interactive Mode (Flags):** Mendukung otomatisasi via flag/argumen (`--name`, `--dir`, `--mobile`, `--api`, `--web`, `--module`, `--git`, `--no-infra`, `--cloud`, `--force`, `--yes`) untuk skrip atau CI.
 - **Kompatibilitas Lintas OS:** Berjalan andal sebagai _single binary_ pada **Linux**, **macOS**, dan **Windows**, dengan penanganan _path_ (`path/filepath`), izin file, dan validasi nama direktori yang aman di tiap OS.
 - **Post-Generation Hooks (Opsional):** Inisialisasi Git (`git init`) dan ringkasan langkah lanjutan setelah proyek selesai dibuat.
 
 ### 4.4 Di Luar Cakupan (Out of Scope â€” v1)
 
 - Menjalankan banyak aplikasi sekaligus dalam satu slot yang sama (misalnya React dan Vue bersamaan di `apps/web`).
-- Provisioning cloud infrastructure otomatis (VPS, Kubernetes, Terraform) atau manajemen secret produksi.
+- Provisioning compute untuk aplikasi (VPS, Kubernetes, container service, serverless) dan menjalankan `terraform apply` dari CLI. Terraform yang di-generate terbatas pada database + cache (lihat 4.2) dan dijalankan sendiri oleh pengguna.
+- Manajemen secret produksi.
 - Menjadi package manager pengganti `go mod`, `bun`/`pnpm`/`npm`, `bundler`, `cargo`, atau `pub`.
 
 ---
@@ -79,7 +86,7 @@ Minimal satu slot harus aktif (semua `none` ditolak). Total kombinasi valid: 3 Ã
 1. Pengguna menjalankan perintah CLI di terminal pada direktori kerja tujuan.
 2. Pengguna memilih opsi lewat prompt interaktif atau menyertakan flag stack (`mobile`, `api`, `web`) dan nama proyek.
 3. CLI memvalidasi nama proyek, ketersediaan direktori tujuan, serta kombinasi slot yang dipilih.
-4. Generator menyusun struktur root, `packages/contracts`, `infra/` (jika diaktifkan), dan slot `apps/api`, `apps/web`, serta `apps/mobile` sesuai pilihan.
+4. Generator menyusun struktur root, `packages/contracts`, `infra/` (jika diaktifkan, termasuk `infra/terraform/` bila `--cloud` dipilih), dan slot `apps/api`, `apps/web`, serta `apps/mobile` sesuai pilihan.
 5. Generator me-render variabel template dan menjalankan _post-gen hook_ opsional.
 6. CLI menampilkan ringkasan struktur yang terbentuk serta perintah awal untuk menjalankan proyek.
 
@@ -103,3 +110,4 @@ Minimal satu slot harus aktif (semua `none` ditolak). Total kombinasi valid: 3 Ã
 2. **Milestone 2 â€” Baseline Templates:** Menyiapkan template `base`, `contracts`, `infra`, serta minimal satu opsi tiap slot (`api`, `web`, `mobile`) dengan task standar yang seragam.
 3. **Milestone 3 â€” CLI & Interactive Prompt:** Menghubungkan flag CLI, prompt/TUI interaktif, _post-gen hooks_, dan pesan error yang informatif.
 4. **Milestone 4 â€” Multi-OS Build & Release:** Mengonfigurasi _cross-compilation_ otomatis, _smoke test_ lintas OS, dan alur rilis binary.
+5. **Milestone 5 â€” Terraform (`--cloud`):** Tipe `Cloud` di domain, template `templates/terraform/aws` dan `templates/terraform/digitalocean` (output ke `infra/terraform/`), flag + prompt TUI, task `infra:plan`/`infra:apply`, serta `terraform fmt -check` + `terraform validate` di CI (tanpa kredensial, tanpa `apply`).

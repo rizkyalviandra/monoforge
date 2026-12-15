@@ -57,12 +57,38 @@ const (
 	MobileNone              = None
 )
 
+// Cloud is the target provider for the generated Terraform configuration.
+// Its value maps 1:1 to the template directory templates/terraform/<cloud>; the output is infra/terraform.
+// It provisions managed equivalents of the local infra services (Postgres and
+// Redis) only, not compute for the apps.
+type Cloud string
+
+// Supported clouds. CloudNone (or empty) generates no Terraform.
+const (
+	CloudAWS          Cloud = "aws"
+	CloudDigitalOcean Cloud = "digitalocean"
+	CloudNone         Cloud = "none"
+)
+
+var clouds = []Cloud{CloudAWS, CloudDigitalOcean, CloudNone}
+
+// Clouds returns the allowed clouds, including CloudNone.
+func Clouds() []Cloud { return append([]Cloud(nil), clouds...) }
+
+// TemplateDir is the slash-separated template source directory, e.g.
+// "terraform/aws".
+func (c Cloud) TemplateDir() string { return "terraform/" + string(c) }
+
 // Validation errors. Use errors.Is to match them.
 var (
 	ErrInvalidName   = errors.New("invalid project name")
 	ErrInvalidModule = errors.New("invalid go module path")
 	ErrInvalidSlot   = errors.New("invalid slot")
 	ErrNoActiveSlot  = errors.New("at least one of --api, --web, --mobile must be set (not none)")
+	ErrInvalidCloud  = errors.New("invalid cloud")
+	// ErrCloudWithoutInfra rejects --cloud together with --no-infra: the
+	// Terraform configuration lives in infra/ and mirrors its services.
+	ErrCloudWithoutInfra = errors.New("--cloud cannot be combined with --no-infra")
 )
 
 var stacks = map[Layer][]Stack{
@@ -104,9 +130,10 @@ type Config struct {
 	API     Stack
 	Web     Stack
 	Mobile  Stack
-	NoInfra bool // skip infra/ (docker-compose)
-	Git     bool // run `git init` after generation
-	Force   bool // allow writing into a non-empty Dir, overwriting conflicting files
+	NoInfra bool  // skip infra/ (docker-compose)
+	Cloud   Cloud // Terraform target in infra/terraform; none skips it
+	Git     bool  // run `git init` after generation
+	Force   bool  // allow writing into a non-empty Dir, overwriting conflicting files
 }
 
 // WithDefaults returns a copy of c with empty optional fields filled in.
@@ -123,6 +150,9 @@ func (c Config) WithDefaults() Config {
 		if *p == "" {
 			*p = None
 		}
+	}
+	if c.Cloud == "" {
+		c.Cloud = CloudNone
 	}
 	return c
 }
@@ -148,8 +178,21 @@ func (c Config) Validate() error {
 	if len(c.ActiveSlots()) == 0 {
 		return ErrNoActiveSlot
 	}
+	if c.Cloud != "" && !slices.Contains(clouds, c.Cloud) {
+		parts := make([]string, len(clouds))
+		for i, cl := range clouds {
+			parts[i] = string(cl)
+		}
+		return fmt.Errorf("%w: --cloud %q (allowed: %s)", ErrInvalidCloud, c.Cloud, strings.Join(parts, ", "))
+	}
+	if c.NoInfra && c.HasCloud() {
+		return ErrCloudWithoutInfra
+	}
 	return nil
 }
+
+// HasCloud reports whether a Terraform target is set (not none).
+func (c Config) HasCloud() bool { return c.Cloud != "" && c.Cloud != CloudNone }
 
 // Has reports whether layer l has an active (non-none) slot.
 func (c Config) Has(l Layer) bool {

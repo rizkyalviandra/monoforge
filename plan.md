@@ -31,7 +31,7 @@ Cara pakai: kerjakan milestone berurutan; tiap task punya pemilik agent sesuai `
 | Q34 | Error UX: error informatif + contoh command valid (mis. `monoforge new app --api go --web react`) |
 
 ### Flags
-`--name`, `--dir`, `--mobile`, `--api`, `--web`, `--module`, `--git` (opt-in), `--no-infra`, `--force`, `--yes`
+`--name`, `--dir`, `--mobile`, `--api`, `--web`, `--module`, `--git` (opt-in), `--no-infra`, `--cloud` (Q41), `--force`, `--yes`
 
 ### Slot (nilai flag flat, 1:1 ke `templates/<layer>/<nama>`)
 | Layer | Nilai | Catatan |
@@ -53,6 +53,7 @@ Cara pakai: kerjakan milestone berurutan; tiap task punya pemilik agent sesuai `
 | Q18 | `infra/docker-compose.yml` = **Postgres + Redis** + `.env.example` di root; dimatikan via `--no-infra` |
 | Q19 | `git init` **opt-in** via `--git` (TUI menanyakan); git tidak ada → warning, bukan gagal |
 | Q27 | Tidak ada file CI di proyek hasil generate (backlog v2) |
+| Q41 | Terraform opt-in (2026-12-15): `--cloud aws \| digitalocean \| none` (default `none`) → `infra/terraform/` dari `templates/terraform/<cloud>` (di luar `templates/infra/` supaya provider lain tidak ikut ter-copy). Hanya DB + cache (padanan managed dari compose), tanpa compute. State lokal, `random_password` + output `sensitive`. `--cloud` + `--no-infra` → ditolak. GCP/Azure menyusul |
 
 ### Engine & template
 | # | Keputusan |
