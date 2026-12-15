@@ -53,7 +53,7 @@ Cara pakai: kerjakan milestone berurutan; tiap task punya pemilik agent sesuai `
 | Q18 | `infra/docker-compose.yml` = **Postgres + Redis** + `.env.example` di root; dimatikan via `--no-infra` |
 | Q19 | `git init` **opt-in** via `--git` (TUI menanyakan); git tidak ada → warning, bukan gagal |
 | Q27 | Tidak ada file CI di proyek hasil generate (backlog v2) |
-| Q41 | Terraform opt-in (2026-12-15): `--cloud aws \| digitalocean \| gcp \| none` (default `none`; `gcp` ditambah 2026-12-15: Cloud SQL + Memorystore for Valkey di VPC privat baru, Valkey tanpa password karena hanya mendukung IAM) → `infra/terraform/` dari `templates/terraform/<cloud>` (di luar `templates/infra/` supaya provider lain tidak ikut ter-copy). Hanya DB + cache (padanan managed dari compose), tanpa compute. State lokal, `random_password` + output `sensitive`. `--cloud` + `--no-infra` → ditolak. Azure menyusul |
+| Q41 | Terraform opt-in (2026-12-15): `--cloud aws \| azure \| digitalocean \| gcp \| none` (default `none`; `gcp` ditambah 2026-12-15: Cloud SQL + Memorystore for Valkey di VPC privat baru, Valkey tanpa password karena hanya mendukung IAM; `azure` ditambah 2026-12-15: PostgreSQL flexible server + Azure Managed Redis di VNet privat, Redis asli karena Azure tidak punya Valkey dan Azure Cache for Redis sedang dipensiunkan) → `infra/terraform/` dari `templates/terraform/<cloud>` (di luar `templates/infra/` supaya provider lain tidak ikut ter-copy). Hanya DB + cache (padanan managed dari compose), tanpa compute. State lokal, `random_password` + output `sensitive`. `--cloud` + `--no-infra` → ditolak. provider lain mengikuti pola folder yang sama |
 
 ### Engine & template
 | # | Keputusan |

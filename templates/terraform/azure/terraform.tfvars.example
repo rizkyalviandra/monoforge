@@ -1,0 +1,16 @@
+# Copy to terraform.tfvars (git-ignored) and adjust.
+
+subscription_id = "00000000-0000-0000-0000-000000000000"
+location        = "eastus"
+
+# Only resources in this virtual network can reach Postgres and the cache.
+vnet_cidr = "10.20.0.0/16"
+
+# Production: keep deletion protection on and consider high availability
+# (Postgres HA needs a General Purpose SKU, for example GP_Standard_D2ds_v5).
+deletion_protection        = true
+postgres_high_availability = false
+cache_high_availability    = false
+
+postgres_sku = "B_Standard_B1ms"
+cache_sku    = "Balanced_B0"

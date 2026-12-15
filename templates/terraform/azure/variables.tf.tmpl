@@ -1,0 +1,85 @@
+variable "project" {
+  description = "Name prefix for every resource."
+  type        = string
+  default     = "[[ .Name ]]"
+
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9-]*$", var.project))
+    error_message = "project must be lowercase letters, digits and hyphens, starting with a letter."
+  }
+}
+
+variable "subscription_id" {
+  description = "Azure subscription ID to create the resources in."
+  type        = string
+}
+
+variable "location" {
+  description = "Azure region."
+  type        = string
+  default     = "eastus"
+}
+
+variable "vnet_cidr" {
+  description = "Address space of the virtual network. Only resources in this network can connect."
+  type        = string
+  default     = "10.20.0.0/16"
+}
+
+variable "deletion_protection" {
+  description = "Put a CanNotDelete lock on the resource group. Set to false (and apply) before `terraform destroy`."
+  type        = bool
+  default     = true
+}
+
+# Postgres (Azure Database for PostgreSQL flexible server)
+
+variable "postgres_version" {
+  description = "PostgreSQL major version. Matches infra/docker-compose.yml."
+  type        = string
+  default     = "18"
+}
+
+variable "postgres_sku" {
+  description = "Flexible server SKU."
+  type        = string
+  default     = "B_Standard_B1ms"
+}
+
+variable "postgres_storage_mb" {
+  description = "Storage in MB; it grows automatically."
+  type        = number
+  default     = 32768
+}
+
+variable "postgres_high_availability" {
+  description = "Run a zone-redundant standby. Needs a General Purpose or Memory Optimized SKU."
+  type        = bool
+  default     = false
+}
+
+variable "database_name" {
+  description = "Name of the application database."
+  type        = string
+  default     = "[[ .Name | snake ]]"
+}
+
+variable "database_username" {
+  description = "Administrator user name."
+  type        = string
+  default     = "app"
+}
+
+# Cache (Azure Managed Redis)
+
+variable "cache_sku" {
+  description = "Azure Managed Redis SKU."
+  type        = string
+  default     = "Balanced_B0"
+}
+
+variable "cache_high_availability" {
+  description = "Keep a replica in another zone."
+  type        = bool
+  default     = false
+}

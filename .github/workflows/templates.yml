@@ -133,7 +133,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cloud: [aws, digitalocean, gcp]
+        cloud: [aws, azure, digitalocean, gcp]
     env:
       APP_DIR: ${{ github.workspace }}/../ci-app
     steps:

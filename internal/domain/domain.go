@@ -66,12 +66,13 @@ type Cloud string
 // Supported clouds. CloudNone (or empty) generates no Terraform.
 const (
 	CloudAWS          Cloud = "aws"
+	CloudAzure        Cloud = "azure"
 	CloudDigitalOcean Cloud = "digitalocean"
 	CloudGCP          Cloud = "gcp"
 	CloudNone         Cloud = "none"
 )
 
-var clouds = []Cloud{CloudAWS, CloudDigitalOcean, CloudGCP, CloudNone}
+var clouds = []Cloud{CloudAWS, CloudAzure, CloudDigitalOcean, CloudGCP, CloudNone}
 
 // Clouds returns the allowed clouds, including CloudNone.
 func Clouds() []Cloud { return append([]Cloud(nil), clouds...) }

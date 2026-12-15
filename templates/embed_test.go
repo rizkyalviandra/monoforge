@@ -314,6 +314,7 @@ func TestTerraformFollowsCloud(t *testing.T) {
 		domain.CloudAWS:          `source  = "hashicorp/aws"`,
 		domain.CloudDigitalOcean: `source  = "digitalocean/digitalocean"`,
 		domain.CloudGCP:          `source  = "hashicorp/google"`,
+		domain.CloudAzure:        `source  = "hashicorp/azurerm"`,
 	}
 	tests := []struct {
 		cloud domain.Cloud
@@ -322,6 +323,7 @@ func TestTerraformFollowsCloud(t *testing.T) {
 		{domain.CloudAWS, terraformFiles},
 		{domain.CloudDigitalOcean, terraformFiles},
 		{domain.CloudGCP, terraformFiles},
+		{domain.CloudAzure, terraformFiles},
 		{domain.CloudNone, nil},
 	}
 	g := generator.New(templates.FS)
@@ -400,6 +402,7 @@ func TestTerraformFollowsCloud(t *testing.T) {
 				domain.CloudAWS:          "on AWS",
 				domain.CloudDigitalOcean: "on DigitalOcean",
 				domain.CloudGCP:          "on Google Cloud",
+				domain.CloudAzure:        "on Azure",
 			}
 			readme := read(t, filepath.Join(out, "README.md"))
 			for c, name := range names {
