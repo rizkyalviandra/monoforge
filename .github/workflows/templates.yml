@@ -2,6 +2,8 @@ name: Templates
 
 # Real build of every template slot (plan Q26): render a project with only
 # that slot active, then `task setup lint test build` with zero warnings.
+# Terraform targets (plan Q41) are rendered per cloud and checked with
+# `terraform fmt` + `validate`: no credentials, never plan or apply.
 
 on:
   push:
@@ -29,6 +31,8 @@ env:
   GOLANGCI_LINT_VERSION: 'v2.15.0'
   RUBY_VERSION: '3.4'
   FLUTTER_VERSION: '3.47.9'
+  # Image tag for the Terraform checks; templates require ~> 1.17.
+  TERRAFORM_VERSION: '1.17.3'
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
   NEXT_TELEMETRY_DISABLED: '1'
   NUXT_TELEMETRY_DISABLED: '1'
@@ -121,3 +125,34 @@ jobs:
       - name: task build
         working-directory: ${{ env.APP_DIR }}
         run: task build
+
+  terraform:
+    name: terraform/${{ matrix.cloud }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        cloud: [aws, digitalocean]
+    env:
+      APP_DIR: ${{ github.workspace }}/../ci-app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Render with --cloud ${{ matrix.cloud }}
+        run: go run ./cmd/monoforge new ci-app --dir "$APP_DIR" --api go --cloud ${{ matrix.cloud }} --yes
+
+      # The official image avoids pinning another action; the tag moves with
+      # TERRAFORM_VERSION above.
+      - name: terraform fmt, init, validate
+        working-directory: ${{ env.APP_DIR }}/infra/terraform
+        run: |
+          tf() { docker run --rm -u "$(id -u):$(id -g)" -e TF_IN_AUTOMATION=1 -v "$PWD:/w" -w /w "hashicorp/terraform:$TERRAFORM_VERSION" "$@"; }
+          tf fmt -check -recursive -diff
+          tf init -backend=false -input=false
+          tf validate
