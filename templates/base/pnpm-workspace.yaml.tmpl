@@ -9,6 +9,16 @@ packages:
 [[- if eq .API "ts" ]]
   - apps/api
 [[- end ]]
+[[- if eq .Mobile "react-native" ]]
+
+# eslint-config-expo depends on @typescript-eslint/* by caret range. Without
+# this, a newer release installs next to the one typescript-eslint pins and
+# ESLint fails with 'Cannot redefine plugin "@typescript-eslint"'. Keep these
+# equal to typescript-eslint in the package.json files.
+overrides:
+  "@typescript-eslint/eslint-plugin": 8.74.0
+  "@typescript-eslint/parser": 8.74.0
+[[- end ]]
 
 # Dependency build scripts are denied unless listed as true here.
 # lefthook hooks are installed by `task hooks`; @scarf/scarf is telemetry.

@@ -41,6 +41,17 @@
         "\"packageManager\": \"(?<depName>pnpm)@(?<currentValue>[^\"]+)\""
       ],
       "datasourceTemplate": "npm"
+    },
+    {
+      "customType": "regex",
+      "description": "pnpm overrides in the base workspace template (react-native: keeps @typescript-eslint/* equal to typescript-eslint). The typescript-eslint monorepo group moves them together.",
+      "managerFilePatterns": [
+        "/^templates/base/pnpm-workspace\\.yaml\\.tmpl$/"
+      ],
+      "matchStrings": [
+        "\"(?<depName>@?[a-z0-9][a-z0-9._/-]*)\": (?<currentValue>\\d+\\.\\d+\\.\\d+)\\n"
+      ],
+      "datasourceTemplate": "npm"
     }
   ],
   "packageRules": [
