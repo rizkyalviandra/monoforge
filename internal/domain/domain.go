@@ -67,10 +67,11 @@ type Cloud string
 const (
 	CloudAWS          Cloud = "aws"
 	CloudDigitalOcean Cloud = "digitalocean"
+	CloudGCP          Cloud = "gcp"
 	CloudNone         Cloud = "none"
 )
 
-var clouds = []Cloud{CloudAWS, CloudDigitalOcean, CloudNone}
+var clouds = []Cloud{CloudAWS, CloudDigitalOcean, CloudGCP, CloudNone}
 
 // Clouds returns the allowed clouds, including CloudNone.
 func Clouds() []Cloud { return append([]Cloud(nil), clouds...) }

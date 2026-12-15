@@ -108,6 +108,7 @@ func TestConfigValidate(t *testing.T) {
 		{"good module", func(c *domain.Config) { c.Module = "github.com/acme/x" }, nil},
 		{"cloud aws", func(c *domain.Config) { c.Cloud = domain.CloudAWS }, nil},
 		{"cloud digitalocean", func(c *domain.Config) { c.Cloud = domain.CloudDigitalOcean }, nil},
+		{"cloud gcp", func(c *domain.Config) { c.Cloud = domain.CloudGCP }, nil},
 		{"cloud none", func(c *domain.Config) { c.Cloud = domain.CloudNone }, nil},
 		{"cloud empty", func(c *domain.Config) { c.Cloud = "" }, nil},
 		{"bad cloud", func(c *domain.Config) { c.Cloud = "heroku" }, domain.ErrInvalidCloud},
@@ -253,7 +254,7 @@ func repeat(s string, n int) string {
 
 func TestClouds(t *testing.T) {
 	got := domain.Clouds()
-	want := []domain.Cloud{domain.CloudAWS, domain.CloudDigitalOcean, domain.CloudNone}
+	want := []domain.Cloud{domain.CloudAWS, domain.CloudDigitalOcean, domain.CloudGCP, domain.CloudNone}
 	if len(got) != len(want) {
 		t.Fatalf("Clouds() = %v, want %v", got, want)
 	}
@@ -275,6 +276,7 @@ func TestHasCloud(t *testing.T) {
 	}{
 		{domain.CloudAWS, true},
 		{domain.CloudDigitalOcean, true},
+		{domain.CloudGCP, true},
 		{domain.CloudNone, false},
 		{"", false},
 	}
@@ -292,6 +294,7 @@ func TestCloudTemplateDir(t *testing.T) {
 	}{
 		{domain.CloudAWS, "terraform/aws"},
 		{domain.CloudDigitalOcean, "terraform/digitalocean"},
+		{domain.CloudGCP, "terraform/gcp"},
 	}
 	for _, tt := range tests {
 		if got := tt.cloud.TemplateDir(); got != tt.want {
