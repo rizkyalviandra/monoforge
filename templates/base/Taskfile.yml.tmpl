@@ -76,3 +76,20 @@ tasks:
     cmds:
       - docker compose -f infra/docker-compose.yml down
 [[- end ]]
+[[- if .HasCloud ]]
+
+  infra:init:
+    desc: Initialise Terraform for the cloud data layer (infra/terraform)
+    cmds:
+      - terraform -chdir=infra/terraform init
+
+  infra:plan:
+    desc: Show the Terraform changes for the cloud data layer
+    cmds:
+      - terraform -chdir=infra/terraform plan
+
+  infra:apply:
+    desc: Create or update the cloud Postgres and cache (asks for confirmation)
+    cmds:
+      - terraform -chdir=infra/terraform apply
+[[- end ]]
