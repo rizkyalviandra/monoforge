@@ -41,6 +41,8 @@ Interactive (asks for anything you leave out):
 monoforge new
 ```
 
+It asks one question per screen, and each choice says what it is (for example `go  Go with chi`). `enter` moves on, `shift+tab` goes back, `ctrl+c` quits without writing anything.
+
 All at once:
 
 ```sh
