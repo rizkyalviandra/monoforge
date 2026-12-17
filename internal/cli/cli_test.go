@@ -543,3 +543,51 @@ func TestExampleFor(t *testing.T) {
 		}
 	}
 }
+
+// TestPromptOneQuestionPerScreen checks that every missing field gets its own
+// group, so huh shows one question per screen (like create-next-app).
+func TestPromptOneQuestionPerScreen(t *testing.T) {
+	tests := []struct {
+		name    string
+		missing Missing
+		want    int
+	}{
+		{"everything", Missing{Name: true, Dir: true, API: true, Web: true, Mobile: true, Git: true, Cloud: true}, 7},
+		{"only slots", Missing{API: true, Web: true, Mobile: true}, 3},
+		{"only cloud", Missing{Cloud: true}, 1},
+		{"nothing", Missing{}, 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg := domain.Config{}
+			if got := len(groups(&cfg, tt.missing)); got != tt.want {
+				t.Fatalf("groups = %d, want %d", got, tt.want)
+			}
+		})
+	}
+}
+
+// TestOptionLabels checks that every stack and cloud has a description, and
+// that each label starts with the value the flag takes.
+func TestOptionLabels(t *testing.T) {
+	for _, l := range domain.Layers() {
+		for _, s := range domain.Stacks(l) {
+			label := stackLabel(l, s)
+			if !strings.HasPrefix(label, string(s)+" ") || len(label) <= len(s)+3 {
+				t.Errorf("stackLabel(%s, %s) = %q, want %q followed by a description", l, s, label, s)
+			}
+		}
+	}
+	for _, c := range domain.Clouds() {
+		label := cloudLabel(c)
+		if !strings.HasPrefix(label, string(c)+" ") || len(label) <= len(c)+3 {
+			t.Errorf("cloudLabel(%s) = %q, want %q followed by a description", c, label, c)
+		}
+	}
+	if got := stackLabel(domain.LayerAPI, "php"); got != "php" {
+		t.Errorf("unknown stack label = %q, want the bare value", got)
+	}
+	if got := cloudLabel("heroku"); got != "heroku" {
+		t.Errorf("unknown cloud label = %q, want the bare value", got)
+	}
+}
