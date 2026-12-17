@@ -48,11 +48,26 @@ snapshot:
 changelog:
   use: github
   sort: asc
+  # Release notes list what users get: features and fixes. Merge commits
+  # repeat the commits they bring in, and CI, docs, test and chore changes
+  # do not affect the binary.
   filters:
     exclude:
       - "^docs"
       - "^test"
       - "^chore"
+      - "^ci"
+      - "^Merge pull request "
+      - "^Merge branch "
+  groups:
+    - title: Features
+      regexp: '^.*?feat(\(.+\))?!?:.+$'
+      order: 0
+    - title: Fixes
+      regexp: '^.*?fix(\(.+\))?!?:.+$'
+      order: 1
+    - title: Other changes
+      order: 999
 
 release:
   prerelease: auto
