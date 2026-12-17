@@ -1,9 +1,17 @@
 # monoforge
 
-Generate a polyglot monorepo with one slot per layer — `apps/api`, `apps/web`, `apps/mobile` — plus shared `packages/contracts` (OpenAPI) and local `infra/` (Postgres + Redis). Single binary for Linux, macOS and Windows.
+Generate a polyglot monorepo with one slot per layer — `apps/api`, `apps/web`, `apps/mobile` — plus shared `packages/contracts` (OpenAPI), local `infra/` (Postgres + Redis) and, optionally, Terraform for managed Postgres + Redis on AWS, Azure, DigitalOcean or Google Cloud. Single binary for Linux, macOS and Windows.
 
 ```sh
-monoforge new my-app --api go --web react --mobile flutter
+monoforge new
+```
+
+Run it with no flags and it asks one question per screen, like `create-next-app`. Each choice says what it is (`go  Go with chi`, `aws  AWS: RDS PostgreSQL + ElastiCache for Valkey`). `enter` moves on, `shift+tab` goes back, `ctrl+c` quits without writing anything.
+
+Or skip the questions with flags:
+
+```sh
+monoforge new my-app --api go --web react --mobile flutter --cloud aws
 ```
 
 Install:
@@ -23,10 +31,11 @@ go install github.com/rizkyalviandra/monoforge/cmd/monoforge@latest    # any OS 
 | `--api` | `go` · `rails` · `rust` · `ts` · `dotnet` · `none` |
 | `--web` | `react` · `next` · `vue` · `nuxt` · `svelte` · `sveltekit` · `none` |
 | `--mobile` | `flutter` · `react-native` · `none` |
+| `--cloud` | `aws` · `azure` · `digitalocean` · `gcp` · `none` (default) |
 
-Run `monoforge new` without flags in a terminal for an interactive prompt, or `monoforge new --help` for all flags.
+`--cloud` writes Terraform to `infra/terraform` and adds `task infra:init`, `infra:plan` and `infra:apply`; it cannot be combined with `--no-infra`. In a terminal, flags you leave out are asked interactively; `-y` sets them to `none` instead. `monoforge new --help` lists every flag.
 
-> **Status:** pre-release. The CLI works. Base, contracts, infra, all five API templates, all six web templates and both mobile templates are complete.
+> **Status:** pre-release ([latest release](https://github.com/rizkyalviandra/monoforge/releases/latest)). The CLI works. Base, contracts, infra, all five API templates, all six web templates and both mobile templates are complete. The Terraform for all four clouds passes `terraform validate` in CI but has not yet been applied to real accounts.
 
 ## Maintaining templates
 
@@ -39,6 +48,8 @@ Template dependencies are exact pins, kept current by [Renovate](renovate.json):
 ## Releasing
 
 Push a `vX.Y.Z` tag. `.github/workflows/release.yml` runs the tests, publishes the GitHub Release with goreleaser (5 targets), updates the Homebrew tap (`rizkyalviandra/homebrew-tap`) and Scoop bucket (`rizkyalviandra/scoop-bucket`), then smoke-tests the published archives on every target.
+
+Release notes are built from commit subjects: `feat:` goes under Features, `fix:` under Fixes, anything else under Other changes; `docs`, `test`, `chore`, `ci` and merge commits are left out.
 
 Repository secret: `PACKAGES_GITHUB_TOKEN`, one fine-grained token with *Contents: read and write* on the tap and bucket repositories.
 
